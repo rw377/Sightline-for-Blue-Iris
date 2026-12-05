@@ -2,6 +2,14 @@
 
 All notable changes to Sightline for Blue Iris. Released versions match what **Settings → About** shows; a version ending in `-dev` is a work-in-progress copy from `main`.
 
+## Unreleased (next: 0.17.0)
+
+- **All clips** (an optional filter button, like UI3's Clips): add it in **Settings → Alert filters** and the alert list can show every recording Blue Iris keeps, with or without an alert (motion-only recordings, alerts the AI cancelled, continuous recording files), labelled **Recording** with camera, start time and length. Tap one to play it from its start; download it as **Whole recording** or a chosen range. Flag / protect aren't offered for recordings (they aren't alerts). All clips shows on its own: picking an alert filter switches back. Uses Blue Iris's `cliplist` (view all); items that are really alerts are skipped.
+- **Panoramic cameras start out as Wide tiles.** Cameras about 2.4:1 or wider (for example 32:9 dual-lens cameras) get a Wide tile automatically, and very wide ones (about 4:1 and up) a new **Extra wide** size (3 tiles across), until you pick a size yourself. The size menu notes which size is automatic for that camera.
+- **Show the whole picture**, per camera, in the tile size menu (right-click, or press and hold on a phone): fit all of the camera's picture in its tile with black bars instead of filling it and cutting off the edges, for 4:3 doorbells and other odd shapes. Kept per camera for every group; portrait cameras have it on by default, as before.
+- Alert thumbnails of panoramic cameras and whole-picture cameras (including portrait ones) are no longer cropped.
+- **Alert size on phones** in **Settings → Interface**: **Standard**, **Large** (a bigger picture beside the details) or **Extra large** (a full-width card with the details underneath). The bigger sizes swap in a sharper still from the recording once the thumbnail shows.
+
 ## 0.16.0 — 2026-11-02
 
 - **Watch all cameras at once, live or in recordings.** A new four-squares button in the player's top bar switches to the whole Blue Iris group (your selected group, or All cameras) at the same moment, with each camera's name on the picture, live or while rewinding and scrubbing the timeline. The timeline shows every camera's alerts and previous / next alert stay in the group. Tap a camera to jump to it at that same moment; press the button again to go back to the camera you started on. Frame stepping (`,` / `.`) works too. Phones hide the Motion button in this view to make room.

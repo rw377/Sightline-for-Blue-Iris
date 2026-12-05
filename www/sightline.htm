@@ -116,8 +116,8 @@ main{flex:1;overflow:hidden;position:relative}
 .tgo{flex:none;height:30px;padding:0 16px;border-radius:15px;background:var(--accent);color:#04121b;font-size:12.5px;font-weight:800}
 @media (min-width:641px){ .trimbar{flex-direction:row;align-items:center;justify-content:center;gap:14px} .trimbar .tsp{display:none} .trimbar .trow{gap:8px} }
 .toast{position:fixed;left:50%;bottom:calc(80px + var(--safe-b));transform:translateX(-50%);z-index:60;padding:10px 16px;border-radius:12px;background:var(--surface2);color:var(--text);font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.5);width:max-content;max-width:min(560px, calc(100vw - 32px));white-space:normal;text-align:center}
-.tile.portrait{background:#000}
-.tile.portrait img{object-fit:contain}
+.tile.fit{background:#000}
+.tile.fit img{object-fit:contain}
 .tile .tname{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:16px 8px 6px;
   font-size:13px;font-weight:600;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.72));text-shadow:0 1px 2px #000}
 .tile .tname span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -133,7 +133,7 @@ main{flex:1;overflow:hidden;position:relative}
 .sheet .szopt[aria-checked=true] svg{color:var(--accent)}
 .sheet .szopt .lbl{flex:1}
 .tile video.tvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;background:#000}
-.tile.portrait video.tvid{object-fit:contain}
+.tile.fit video.tvid{object-fit:contain}
 .tile.own video.tvid{opacity:1}
 .tile.own img,.tile.own canvas.tlive{visibility:hidden}
 .tile .offmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px}
@@ -159,6 +159,20 @@ main{flex:1;overflow:hidden;position:relative}
 .alert:active{background:var(--surface)}
 .thumb{position:relative;flex:none;width:44%;max-width:220px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--surface)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.fit{background:#000}.thumb.fit img{object-fit:contain}
+.tag.rec{background:rgba(255,255,255,.1);color:var(--text)}
+/* Alert size on phones (Settings -> Interface): Large = a bigger picture beside the details; Extra large = a full-width card */
+@media (max-width:700px){
+  body.asz-l .alert{gap:12px;padding-top:7px;padding-bottom:7px}
+  body.asz-l .thumb{width:58%;max-width:none}
+  body.asz-l .acam{font-size:16px}
+  body.asz-xl .alert{flex-direction:column;gap:7px;padding-top:6px;padding-bottom:12px}
+  body.asz-xl .thumb{width:100%;max-width:none;border-radius:12px}
+  body.asz-xl .dur{font-size:12.5px;padding:2px 7px;right:8px;bottom:8px}
+  body.asz-xl .ainfo{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:0 2px}
+  body.asz-xl .acam{font-size:16px}
+  body.asz-xl .atime{margin-left:auto}
+}
 .dur{position:absolute;right:5px;bottom:5px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.65);font-size:11px;font-weight:600}
 .ainfo{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
 .tags{display:flex;gap:5px;flex-wrap:wrap}
@@ -863,6 +877,7 @@ body.isfs #viewer.hideui{cursor:none}
     <button id="groupsBtn" class="opt"><span>Groups on Live screen</span><span class="sub" id="groupsCur"></span></button>
     <button id="afBtn" class="opt"><span>Alert filters</span><span class="sub" id="afCur"></span></button>
     <button id="sensBtn" class="opt"><span>Motion box sensitivity</span><span class="sub" id="sensCur">Medium</span></button>
+    <div class="setrow" id="aszRow" hidden><span class="lbl">Alert size<small id="aszSub"></small></span><div class="dlchips" id="aszModes"></div></div>
     <div class="setrow" id="apvRow" hidden><span class="lbl">Alert preview panel<small id="apvSub"></small></span><div class="dlchips" id="apvModes"></div></div>
     <button id="legendBtn">Color legend</button>
     <div class="sect">Server</div>
@@ -1012,7 +1027,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.16.0' };   // bump the version with every change you copy to the www folder
+const APP = { name: 'Sightline', version: '0.17.0-dev' };   // bump the version with every change you copy to the www folder
 const INJECTED_SYSNAME = "%%SYSNAME%%";
 /* Note: never write two percent signs together anywhere else in this file \u2014 Blue Iris treats the
    text between them as a placeholder and blanks it out when serving the page. */
@@ -1349,10 +1364,19 @@ function autoCols(n){ return autoLayout(n).cols; }
 /* ---- tile sizes: per camera, per group (like the order). A tile can span 2 columns and/or 2 rows; the grid fills
    the gaps around big tiles. Rows are a fixed 16:9 height of one column so every size keeps its proportions. ---- */
 const TSIZES = { n: [1, 1, 'Normal', 'One grid space'], l: [2, 2, 'Large', 'Twice as wide and twice as tall'],
-  w: [2, 1, 'Wide', 'Twice as wide: for panoramic and dual-lens cameras'], t: [1, 2, 'Tall', 'Twice as tall: for portrait (upright) cameras'] };
+  w: [2, 1, 'Wide', 'Twice as wide: for panoramic and dual-lens cameras'], x: [3, 1, 'Extra wide', 'Three times as wide: for very wide 3- and 4-lens cameras'],
+  t: [1, 2, 'Tall', 'Twice as tall: for portrait (upright) cameras'] };
+// A camera's shape (width / height) from Blue Iris
+const camAspect = id => { const c = S.camMap[id]; return c && c.w > 0 && c.h > 0 ? c.w / c.h : 16 / 9; };
+// Panoramic cameras start out as Wide (about 32:9) or Extra wide tiles, until you pick a size yourself
+const autoSize = id => { const a = camAspect(id); return a >= 4.2 ? 'x' : a >= 2.4 ? 'w' : 'n'; };
 function loadSizes(){ try{ return JSON.parse(store.get('bis_tsize') || '{}') || {}; }catch(e){ return {}; } }
 function saveSizes(map){ const m = loadSizes(); if(map && Object.keys(map).length) m[S.group] = map; else delete m[S.group]; store.set('bis_tsize', JSON.stringify(m)); }
-const camSize = id => { const v = (loadSizes()[S.group] || {})[id]; return TSIZES[v] ? v : 'n'; };
+const camSize = id => { const v = (loadSizes()[S.group] || {})[id]; return TSIZES[v] ? v : autoSize(id); };
+/* Whole picture: show all of the camera's picture in its tile, with black bars, instead of filling the tile and cutting
+   off the edges. On by default for portrait cameras; any camera can be switched (stored per camera, for every group). */
+function loadFits(){ try{ return JSON.parse(store.get('bis_tfit') || '{}') || {}; }catch(e){ return {}; } }
+const camFit = id => { const v = loadFits()[id]; return v === 1 ? true : v === 0 ? false : camAspect(id) < 1; };
 function sizeFootprint(){
   let cells = 0, minCols = 1; const items = [];
   for(const c of visibleCams()){ const z = TSIZES[camSize(c.id)]; cells += z[0] * z[1]; minCols = Math.max(minCols, z[0]); items.push([z[0], z[1]]); }
@@ -1407,16 +1431,26 @@ function openSizeSheet(id){
   const cur = camSize(id), grp = S.group === 'index' ? 'All' : ((S.groups.find(g => g.id === S.group) || {}).name || S.group);
   $('#tsizeTitle').textContent = camName(id);
   $('#tsizeMeta').textContent = `Tile size in ${grp}. Big tiles with live video get their own stream so they stay sharp (up to ${OWN_MAX} at a time).`;
-  const icon = (w, h) => { const W = w === 2 ? 20 : 9, H = h === 2 ? 18 : 8; return `<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2"><rect x="${(24 - W) / 2}" y="${(22 - H) / 2}" width="${W}" height="${H}" rx="2"/></svg>`; };
+  const icon = (w, h) => { const W = w === 3 ? 23 : w === 2 ? 20 : 9, H = h === 2 ? 18 : 8; return `<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2"><rect x="${(24 - W) / 2}" y="${(22 - H) / 2}" width="${W}" height="${H}" rx="2"/></svg>`; };
   $('#tsizeOpts').innerHTML = Object.entries(TSIZES).map(([k, [w, h, name, sub]]) =>
-    `<button class="opt szopt" data-tsize="${k}" data-cam="${esc(id)}" aria-checked="${cur === k}">${icon(w, h)}<span class="lbl">${name}${cur === k ? ' \u2713' : ''}<small>${sub}</small></span></button>`).join('');
+    `<button class="opt szopt" data-tsize="${k}" data-cam="${esc(id)}" aria-checked="${cur === k}">${icon(w, h)}<span class="lbl">${name}${cur === k ? ' \u2713' : ''}<small>${sub}${k === autoSize(id) && k !== 'n' ? ' (automatic for this camera\u2019s shape)' : ''}</small></span></button>`).join('') +
+    `<button class="opt szopt" data-tfit="${esc(id)}" role="switch" aria-checked="${camFit(id)}"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><rect x="7" y="7" width="10" height="8" rx="1" fill="currentColor" stroke="none" opacity=".45"/></svg>` +
+    `<span class="lbl">Show the whole picture${camFit(id) ? ' \u2713' : ''}<small>Fit all of the camera\u2019s picture in the tile, with black bars, instead of filling it and cutting off the edges. For 4:3 doorbells and other odd shapes.</small></span></button>`;
   $('#tsizeSheet').hidden = false;
 }
 $('#tsizeSheet').addEventListener('click', e => {
   if(e.target.id === 'tsizeSheet' || e.target.id === 'tsizeDone'){ $('#tsizeSheet').hidden = true; return; }
+  const f = e.target.closest('[data-tfit]');
+  if(f){
+    const id = f.dataset.tfit, m = loadFits(), on = !camFit(id), dflt = camAspect(id) < 1;
+    if(on === dflt) delete m[id]; else m[id] = on ? 1 : 0;
+    store.set('bis_tfit', Object.keys(m).length ? JSON.stringify(m) : null);
+    const t = tiles.get(id); if(t){ t.el.classList.toggle('fit', on); tileDrawBoxes(t); }
+    gvDraw(); openSizeSheet(id); return;
+  }
   const b = e.target.closest('[data-tsize]'); if(!b) return;
   const m = Object.assign({}, loadSizes()[S.group] || {});
-  if(b.dataset.tsize === 'n') delete m[b.dataset.cam]; else m[b.dataset.cam] = b.dataset.tsize;
+  if(b.dataset.tsize === autoSize(b.dataset.cam)) delete m[b.dataset.cam]; else m[b.dataset.cam] = b.dataset.tsize;
   saveSizes(m); layoutGrid(); updateSizeBtn(); openSizeSheet(b.dataset.cam); ownSync();
 });
 addEventListener('resize', () => { if(S.tab === 'live'){ layoutGrid(); updateSizeBtn(); } });
@@ -1447,7 +1481,7 @@ function buildGrid(){
     const el = document.createElement('button');
     el.className = 'tile' + (c.online ? '' : ' off') + (c.trig ? ' trig' : '');
     el.dataset.cam = c.id; el.title = 'Drag to reorder \u00b7 right-click for tile size';
-    if(c.h > c.w) el.classList.add('portrait');
+    if(camFit(c.id)) el.classList.add('fit');
     el.innerHTML = `<img alt=""><canvas class="tbox"></canvas><span class="tlabel" hidden></span><div class="tname"><span class="dot"></span><span>${esc(c.name)}</span></div>`;
     el.addEventListener('click', () => { if(performance.now() - DR.endedAt > 350) openViewer(c.id); });
     grid.appendChild(el);
@@ -2141,11 +2175,11 @@ function gvDraw(){
     let sx = r[0] * kx, sy = r[1] * ky, sw = (r[2] - r[0]) * kx, sh = (r[3] - r[1]) * ky;
     if(sw < 2 || sh < 2) return;
     const ctx = cnv.getContext('2d');
-    if(!t.el.classList.contains('portrait')){             // fill the tile, like the snapshots
+    if(!t.el.classList.contains('fit')){                  // fill the tile, like the snapshots
       const a = cw / ch;
       if(sw / sh > a){ const nw = sh * a; sx += (sw - nw) / 2; sw = nw; } else { const nh = sw / a; sy += (sh - nh) / 2; sh = nh; }
       ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
-    } else {                                               // portrait cameras are letterboxed
+    } else {                                               // whole picture, letterboxed (portrait cameras, or chosen)
       const sc = Math.min(cw / sw, ch / sh), dw = sw * sc, dh = sh * sc;
       ctx.clearRect(0, 0, cw, ch); ctx.drawImage(v, sx, sy, sw, sh, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
     }
@@ -2540,9 +2574,10 @@ const FILTER_BUILTIN = {
   people:   { name:'People',   sub:'People found by the AI or the camera', view:'alerts', match:'people',   noun:'person' },
   vehicles: { name:'Vehicles', sub:'Vehicles found by the AI or the camera', view:'alerts', match:'vehicles', noun:'vehicle' },
   animals:  { name:'Animals',  sub:'Any animal: dog, cat, bear, bird\u2026', view:'alerts', match:'animal', noun:'animal' },
-  flagged:  { name:'Flagged',  sub:'Alerts flagged here, in UI3 or in Blue Iris', view:'alerts', match:'flagged', noun:'flagged' }
+  flagged:  { name:'Flagged',  sub:'Alerts flagged here, in UI3 or in Blue Iris', view:'alerts', match:'flagged', noun:'flagged' },
+  clips:    { name:'All clips', sub:'Every recording Blue Iris keeps, with or without an alert (like UI3\u2019s Clips)', view:'clips', noun:'recordings' }
 };
-const BUILTIN_ORDER = ['all', 'people', 'vehicles', 'animals', 'flagged'];
+const BUILTIN_ORDER = ['all', 'people', 'vehicles', 'animals', 'flagged', 'clips'];
 // "Dog", "dogs", "DOGS" -> "dog"; "Fed Ex"/"FedEx" -> "fedex"
 function normLabel(x){
   let k = String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -2670,17 +2705,20 @@ function afFit(){
 let afFitT = 0;
 addEventListener('resize', () => { clearTimeout(afFitT); afFitT = setTimeout(() => { if(afAuto()) renderFilterChips(); }, 200); });
 function applyFilterState(){
+  if(A.sel.includes('clips')){ A.sel = ['clips']; A.view = 'clips'; A.match = ''; return; }   // recordings, not alerts: on its own
   if(A.sel.length > 1){ A.view = 'alerts'; A.match = 'multi'; return; }
   const d = filterDef(A.sel[0] || 'all') || FILTER_BUILTIN.all; A.view = d.view; A.match = d.match || '';
 }
 // What the selection is called in messages: "dog or person alerts"
 function selNoun(){
+  if(A.view === 'clips') return 'recordings';
   const nouns = A.sel.map(id => (filterDef(id) || {}).noun).filter(Boolean);
   return nouns.length ? nouns.join(' or ') + ' alerts' : 'alerts';
 }
 function setAlertFilter(id, toggle){
   if(!filterDef(id) || id === 'all') A.sel = [];
-  else if(toggle) A.sel = A.sel.includes(id) ? A.sel.filter(x => x !== id) : [...A.sel, id];
+  else if(id === 'clips') A.sel = A.sel.includes('clips') && toggle ? [] : ['clips'];
+  else if(toggle) A.sel = A.sel.includes(id) ? A.sel.filter(x => x !== id) : [...A.sel.filter(x => x !== 'clips'), id];
   else A.sel = [id];
   applyFilterState();
   document.querySelectorAll('#afChips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === 'all' ? !A.sel.length : A.sel.includes(c.dataset.f)));
@@ -2899,13 +2937,17 @@ async function loadAlerts(reset){
   try{
     while(added === 0 && emptyDays < 7 && !(A.range && A.end <= A.range.start)){
       const start = A.range ? Math.max(A.range.start, A.end - 86400) : A.end - 86400;
-      const r = await alertQuery({cmd:'alertlist', camera:A.cam, startdate:start, enddate:A.end, view:A.view}, () => gen !== A.gen);
+      const clips = A.view === 'clips';
+      const r = clips ? await api({cmd:'cliplist', camera:A.cam, startdate:start, enddate:A.end, view:'all'})
+        : await alertQuery({cmd:'alertlist', camera:A.cam, startdate:start, enddate:A.end, view:A.view}, () => gen !== A.gen);
       if(gen !== A.gen) return;
-      if(r.result !== 'success') throw new Error('Could not load alerts: ' + ((r.data && r.data.reason) || 'Blue Iris gave no reason'));
-      const raw = (r.data || []).filter(x => !A.seen.has(x.path)).sort((a,b) => b.date - a.date);
-      raw.forEach(x => { const k = !x.clip || /^@-1\./.test(x.clip) ? 'snapshot only' : ((/\.(\w+)$/.exec(x.clip) || [])[1] || 'unknown').toLowerCase(); DIAG.rec[k] = (DIAG.rec[k] || 0) + 1; });
+      if(r.result !== 'success') throw new Error((clips ? 'Could not load recordings: ' : 'Could not load alerts: ') + ((r.data && r.data.reason) || 'Blue Iris gave no reason'));
+      let raw = (r.data || []).filter(x => x && x.path && !A.seen.has(x.path));
+      if(clips) raw = raw.filter(x => !x.clip && /\.bvr$/i.test(x.path)).map(clipItem);   // recording files (alert items carry a clip field)
+      raw.sort((a,b) => b.date - a.date);
+      if(!clips) raw.forEach(x => { const k = !x.clip || /^@-1\./.test(x.clip) ? 'snapshot only' : ((/\.(\w+)$/.exec(x.clip) || [])[1] || 'unknown').toLowerCase(); DIAG.rec[k] = (DIAG.rec[k] || 0) + 1; });
       // If Blue Iris capped the result size, continue from the oldest item; otherwise the whole day is covered
-      A.end = raw.length >= 100 ? Math.max(start, raw[raw.length-1].date) : start;
+      A.end = raw.length >= (clips ? 1000 : 100) ? Math.max(start, raw[raw.length-1].date) : start;
       raw.forEach(it => A.seen.add(it.path));
       let items = raw.filter(it => camShown(it.camera));
       if(A.match) items = items.filter(matcherFor(A.match));
@@ -3007,6 +3049,37 @@ function dayLabel(d){
 }
 const fmtClock = (d, sec) => d.toLocaleTimeString(undefined, sec ? {hour:'numeric', minute:'2-digit', second:'2-digit'} : {hour:'numeric', minute:'2-digit'});
 
+/* Alert size on phones: Standard (several alerts to a screen), Large or Extra large (fewer, with bigger pictures). */
+const ASZ_MODES = [['std', 'Standard', 'Small pictures, more alerts on screen.'], ['l', 'Large', 'Bigger pictures beside the details.'], ['xl', 'Extra large', 'Full-width pictures, one alert at a time.']];
+const aszMq = matchMedia('(max-width:700px)');
+const ASZ = { mode: ['l', 'xl'].includes(store.get('bis_asize')) ? store.get('bis_asize') : 'std', big(){ return this.mode !== 'std' && aszMq.matches; } };
+function aszApply(){
+  document.body.classList.toggle('asz-l', ASZ.mode === 'l'); document.body.classList.toggle('asz-xl', ASZ.mode === 'xl');
+  $('#aszRow').hidden = !aszMq.matches;
+  $('#aszModes').innerHTML = ASZ_MODES.map(([m, name]) => `<button type="button" class="chip" data-asz="${m}" aria-pressed="${ASZ.mode === m}">${name}</button>`).join('');
+  $('#aszSub').textContent = ASZ_MODES.find(x => x[0] === ASZ.mode)[2] + ' On phones.';
+}
+$('#aszModes').addEventListener('click', e => {
+  const b = e.target.closest('[data-asz]'); if(!b || b.dataset.asz === ASZ.mode) return;
+  ASZ.mode = b.dataset.asz; store.set('bis_asize', ASZ.mode === 'std' ? null : ASZ.mode); aszApply();
+  if(A.count || A.loadedAt) loadAlerts(true);     // re-draw the list with the new size (and sharper pictures)
+});
+aszMq.addEventListener('change', aszApply);
+setTimeout(aszApply, 0);
+function clipItem(x){
+  const sec = x.msec > 0 ? Math.round(x.msec / 1000) : 0;
+  return { camera: x.camera, path: x.path, clip: x.path, offset: 0, date: x.date, memo: '', flags: 0, isClip: true,
+    filesize: sec ? `${Math.floor(sec / 3600)}h ${Math.floor(sec % 3600 / 60)}m ${sec % 60}s` : x.filesize, size: x.filesize };
+}
+// A sharper picture for big alert thumbnails (phones, Large / Extra large): a still from the recording at the alert
+function alertHiUrl(it, cssW){
+  const clip = it.clip && !/^@-1\./.test(it.clip) ? it.clip : '';
+  if(!/\.bvr$/i.test(clip)) return '';
+  const a = camAspect(it.camera), W = Math.min(1280, Math.round(cssW * Math.min(2.5, devicePixelRatio || 1)));
+  let w = W, h = W / a; if(h > W * 9 / 16){ h = W * 9 / 16; w = h * a; }
+  return `file/clips/${clip}?time=${it.offset || 0}&w=${r8(w)}&h=${r8(h)}&q=70&cache=1&${sq()}`;
+}
+const thumbFit = it => camFit(it.camera) || camAspect(it.camera) > 2.2;   // panoramic and whole-picture cameras: no cropping
 function renderAlert(it){
   const d = new Date(it.date * 1000);
   const day = dayLabel(d);
@@ -3017,12 +3090,20 @@ function renderAlert(it){
   }
   const b = document.createElement('button');
   b.className = 'alert'; b.dataset.rec = recIdOf(it.path); b._it = it;
-  const tags = alertTags(it).map(t => `<span class="tag ${t.cls}">${esc(t.text)}</span>`).join('');
-  b.innerHTML = `<div class="thumb"><img loading="lazy" alt="" src="thumbs/@${recIdOf(it.path)}?${sq()}"><span class="dur num">${fmtDur(durMs(it.filesize))}</span></div>
+  const tags = it.isClip ? '<span class="tag rec">Recording</span>' : alertTags(it).map(t => `<span class="tag ${t.cls}">${esc(t.text)}</span>`).join('');
+  const dur = durMs(it.filesize), durTxt = dur >= 3600000 ? `${Math.floor(dur / 3600000)}:${fmtDur(dur % 3600000).padStart(5, '0')}` : fmtDur(dur);
+  b.innerHTML = `<div class="thumb${thumbFit(it) ? ' fit' : ''}"><img loading="lazy" alt="" src="thumbs/@${recIdOf(it.path)}?${sq()}"><span class="dur num">${durTxt}</span></div>
     <div class="ainfo"><div class="tags">${tags}</div><div class="acam">${esc(camName(it.camera))}</div><div class="atime num">${fmtClock(d)}<span class="aflags">${markIcons(it)}</span></div></div>`;
   b.addEventListener('click', () => openViewer(it.camera, { alert: it }));
-  b.addEventListener('contextmenu', e => { e.preventDefault(); markOpen(it); });   // right-click, or long-press on Android
+  b.addEventListener('contextmenu', e => { e.preventDefault(); if(!it.isClip) markOpen(it); });   // right-click, or long-press on Android
   list.appendChild(b);
+  if(ASZ.big()){                                  // swap in a sharper still once the small thumbnail has shown
+    const img = b.querySelector('img'), hi = () => {
+      const url = alertHiUrl(it, b.querySelector('.thumb').clientWidth || 360); if(!url || img.dataset.hi) return;
+      img.dataset.hi = '1'; const im = new Image(); im.onload = () => { img.src = url; }; im.src = url;
+    };
+    img.addEventListener('load', hi, { once: true }); img.addEventListener('error', hi, { once: true });
+  }
 }
 
 /* ======================= viewer ======================= */
@@ -3252,7 +3333,7 @@ function withBit(n, bit, on){ const v = Math.pow(2, bit), has = hasBit(n, bit); 
 const MK_FLAG_SVG = '<svg class="af-f" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-label="Flagged"><path d="M5 21V4h11l-2 4 2 4H5" /></svg>';
 const MK_LOCK_SVG = '<svg class="af-p" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-label="Protected"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function markIcons(it){ const f = flagsOf(it); return (hasBit(f, MK.FLAG) ? MK_FLAG_SVG : '') + (hasBit(f, MK.PROT) ? MK_LOCK_SVG : ''); }
-const markable = it => !!(it && it.path && recIdOf(it.path));
+const markable = it => !!(it && !it.isClip && it.path && recIdOf(it.path));
 function markButton(){
   const b = $('#vMark'), a = V.alert && V.alert.camera === V.cam ? V.alert : null;
   b.hidden = !markable(a);
@@ -3638,10 +3719,11 @@ async function downloadAlert(a, range){
   }finally{ DL.job = null; }
 }
 const DL_RANGES = [[false, 'Whole alert', ''], [true, 'Choose start and end', 'Mark them on the timeline, then download']];
+const dlWholeName = () => { const a = dlAlert(); return a && a.isClip ? 'Whole recording' : 'Whole alert'; };
 function renderDlSheet(){
   const o = DL.opts;
   $('#dlRanges').innerHTML = DL_RANGES.map(([v, name, sub]) => `<button class="opt" role="menuitemradio" data-g="${v ? 1 : 0}" aria-checked="${DL.pick === v}">` +
-    `<span>${name}${DL.pick === v ? ' \u2713' : ''}</span><span class="sub">${v ? sub : DL.wholeText || ''}</span></button>`).join('');
+    `<span>${v ? name : dlWholeName()}${DL.pick === v ? ' \u2713' : ''}</span><span class="sub">${v ? sub : DL.wholeText || ''}</span></button>`).join('');
   $('#dlGo').textContent = (DL.pick || DL.free) ? 'Choose start and end\u2026' : 'Download MP4';
   $('#dlModes').innerHTML = DL_MODES.map(([v, name, sub]) => `<button class="opt" role="menuitemradio" data-r="${v ? 1 : 0}" aria-checked="${o.reencode === v}">` +
     `<span>${name}${o.reencode === v ? ' \u2713' : ''}</span><span class="sub">${sub}</span></button>`).join('');
@@ -3657,7 +3739,7 @@ $('#vDl').addEventListener('click', () => {
   if(DL.job){ toast('Already preparing a download'); return; }
   const a = dlAlert();
   DL.free = !a;                                  // no alert: any stretch of this camera's recordings
-  $('#dlTitle').textContent = a ? 'Download this alert' : 'Download a clip';
+  $('#dlTitle').textContent = a ? (a.isClip ? 'Download this recording' : 'Download this alert') : 'Download a clip';
   $('#dlLenHead').hidden = $('#dlRanges').hidden = !a;
   if(a){
     const d = new Date(a.date * 1000);
@@ -4584,8 +4666,8 @@ function tileDrawBoxes(t){
   const now = performance.now();
   t.det.boxes = t.det.boxes.filter(b => now - b.t < TILE_LINGER);
   if(!MB.on || !t.det.boxes.length || !t.det.iw) return;
-  // tiles crop to fill (portrait cameras are letterboxed)
-  const cover = !t.el.classList.contains('portrait');
+  // tiles crop to fill (whole-picture tiles are letterboxed)
+  const cover = !t.el.classList.contains('fit');
   const sc = cover ? Math.max(W / t.det.iw, H / t.det.ih) : Math.min(W / t.det.iw, H / t.det.ih);
   const r = { w: t.det.iw * sc, h: t.det.ih * sc }; r.x = (W - r.w) / 2; r.y = (H - r.h) / 2;
   ctx.lineWidth = 2;

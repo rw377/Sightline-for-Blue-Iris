@@ -39,7 +39,8 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **A camera grid that fits your screen.** Tiles size themselves so the whole group fits (2 + 2, not 3 + 1), or pick Large / Medium / Small. The choice is remembered for each group.
 - **Your Blue Iris groups as buttons** (Outdoor, Indoor and so on). Choose which ones appear.
 - **Drag to reorder** cameras, with a separate order for each group.
-- **Make some cameras bigger:** right-click a tile (press and hold on a phone) to make it **Large** (2×2), **Wide** (2×1, for panoramic and dual-lens cameras) or **Tall** (1×2, for portrait cameras). The grid fills in around them, and sizes are kept per group. With live video, up to 3 big tiles get their camera's own stream so they stay sharp.
+- **Make some cameras bigger:** right-click a tile (press and hold on a phone) to make it **Large** (2×2), **Wide** (2×1), **Extra wide** (3×1) or **Tall** (1×2, for portrait cameras). Panoramic cameras start out Wide (or Extra wide) automatically. The grid fills in around them, and sizes are kept per group. With live video, up to 3 big tiles get their camera's own stream so they stay sharp.
+- **Show the whole picture** of a camera whose shape doesn't fit the grid, such as a 4:3 doorbell: one switch in the same menu fits all of it in the tile instead of cutting off the edges.
 - **Hidden and disabled cameras stay out of the way.** Cameras marked Hidden in Blue Iris, and disabled cameras, don't appear in the grid or the alerts. A setting lets you show hidden cameras if you want them.
 - **Activity at a glance.** A tile's border lights up when Blue Iris sees motion (white) or a trigger, colored by what the AI found (person, vehicle, animal, delivery), with a label such as **"Dog 88%"**.
 - **Optional motion boxes on the tiles** show *where* something is moving, so you can follow the dog around the house without opening each camera.
@@ -53,6 +54,8 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **Labels picked from real data.** Sightline scans the last 3 weeks of alerts and lists every label your cameras have actually reported, with counts. You can also type your own. Capitalization and plurals don't matter.
 - **Date and time ranges:** last hour, today, yesterday, last night (8 PM–6 AM), or any custom day and time window.
 - **Filter by camera or group.**
+- **All clips** (optional filter button): every recording Blue Iris keeps, with or without an alert, in the same list.
+- **Bigger alerts on phones** (Settings → Interface → Alert size): Standard, Large or a full-width Extra large card.
 - **Activity overview** (Settings → Activity): alerts per day for the last 7, 14 or 30 days, and a camera × hour-of-day heat map of when each camera is busiest. Tap a camera to see its alerts.
 - **Preview alerts on a computer.** Point at an alert and a large panel beside the list plays it as a quick flip-book of 8 frames, like UI3's mouse-over preview but bigger. Click the picture to open it. **Smooth** mode plays real sped-up video instead (more work for Blue Iris, so best on a capable server); or turn it off. Phones are unchanged.
 - **Flag or protect alerts, like UI3.** Flag one to come back to (the Flagged filter shows just those), or protect it so Blue Iris keeps it when clearing out old alerts and recordings. Use the flag button in the player (the "⋯" button on a phone, which also holds the download), or right-click an alert in the list (long-press on Android). It's saved in Blue Iris, so UI3 shows it too, and flagged and protected alerts are marked in the list.
