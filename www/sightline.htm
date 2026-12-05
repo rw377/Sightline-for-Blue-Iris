@@ -84,6 +84,11 @@ main{flex:1;overflow:hidden;position:relative}
 .tile.trig.k-delivery::after{border-color:var(--delivery);box-shadow:inset 0 0 22px rgba(199,146,234,.35)}
 .tile canvas.tbox{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .tile .tname{z-index:2}
+/* a quiet note above the grid when cameras on screen are offline or have no signal */
+.camwarn{display:flex;align-items:center;gap:10px;margin:0 calc(12px + var(--safe-r)) 8px calc(12px + var(--safe-l));padding:6px 6px 6px 12px;border-radius:12px;background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);color:#f5c26b;font-size:13.5px}
+.camwarn svg{flex:none}
+.camwarn span{flex:1;min-width:0;color:var(--text)}
+.camwarn .iconbtn{width:32px;height:32px;color:var(--muted);flex:none}
 .tile .tlabel{position:absolute;top:7px;left:7px;z-index:4;padding:3px 8px;border-radius:7px;background:rgba(0,0,0,.7)}
 .tile .tlabel .tag{font-size:12px}
 #tileMotionBtn{margin-left:0}
@@ -258,15 +263,21 @@ main{flex:1;overflow:hidden;position:relative}
 #vMark .mkdot{position:absolute;top:7px;right:4px;width:8px;height:8px;border-radius:50%;background:#f5a524}
 #vMark.prot .mkdot{background:#8ab4ff}
 #vMark.flagged.prot .mkdot{background:linear-gradient(90deg,#f5a524 50%,#8ab4ff 50%)}
-/* phones: download, flag and protect share one button ("...") so the camera name keeps its room */
+/* phones: picture in picture and download stay in the bar; save picture, motion boxes, flag and protect share one button
+   ("...") and the LIVE / PLAYBACK / PAUSED badge goes (the time under the camera name says it), so the name keeps its room */
 @media (max-width:420px){
-  #viewer.hasmark .vtop #vDl{display:none}
-  #viewer.grp .vtop #vMotion{display:none}
+  #viewer .vtop #vSnap,#viewer .vtop #vMotion,#viewer .vtop #vBadge{display:none}
   #vMark .mk-wide{display:none}
   #vMark .mk-narrow{display:block}
   #vMark.flagged .mkdot,#vMark.prot .mkdot{display:block}
 }
 #markDl{width:100%;margin-top:10px}
+.mkacts{display:flex;gap:8px;margin:12px 0 6px}
+.mkacts button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 6px;border-radius:14px;background:var(--surface2);font-size:13px;font-weight:650;width:auto}
+.mkacts button[hidden]{display:none}
+.mkacts #markDl{margin:0;width:auto}
+#markMotion[aria-pressed="true"]{background:rgba(76,194,255,.22);color:#fff}
+#vPip[aria-pressed="true"]{background:rgba(76,194,255,.25)}
 #vMark.flagged .mkf{fill:#f5a524;stroke:#f5a524}
 #vMark.prot .mkl{display:inline;stroke:#8ab4ff;fill:#000}
 #vMark[aria-busy="true"]{opacity:.5}
@@ -604,6 +615,7 @@ body.isfs #viewer.hideui{cursor:none}
         <button class="sizebtn" id="sizeBtn" aria-label="Tile size"></button>
         <button class="sizebtn" id="tileMotionBtn" aria-pressed="false" aria-label="Motion boxes on tiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="9" y="9" width="6" height="6" rx="1" stroke-dasharray="2 2"/></svg>Motion</button>
       </div>
+      <div class="camwarn" id="camWarn" hidden role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/></svg><span id="camWarnTxt"></span><button type="button" class="iconbtn" id="camWarnX" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div id="grid" class="grid"></div>
     </section>
     <section id="alertsView" class="view" hidden>
@@ -657,6 +669,8 @@ body.isfs #viewer.hideui{cursor:none}
     <button class="iconbtn fsbtn" id="vFs" aria-label="Full screen" title="Full screen (F)"><svg class="fs-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="fs-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
     <button class="iconbtn" id="vGroup" aria-label="Watch all cameras in the group" title="Watch all cameras in the group" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></button>
     <button class="iconbtn" id="vMotion" aria-label="Motion boxes" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="9" y="9" width="6" height="6" rx="1" stroke-dasharray="2 2"/></svg></button>
+    <button class="iconbtn" id="vSnap" aria-label="Save this picture" title="Save this picture (JPEG)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="iconbtn" id="vPip" aria-label="Picture in picture" title="Picture in picture: keep watching in a small window" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#fff" stroke="none"/></svg></button>
     <button class="iconbtn" id="vDl" aria-label="Download this alert" title="Download this alert (MP4)" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg></button>
     <button class="iconbtn" id="vMark" aria-label="Flag or protect this alert" title="Flag or protect this alert" aria-pressed="false" hidden><svg class="mk-wide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="mkf" d="M5 21V4h11l-2 4 2 4H5"/><g class="mkl"><rect x="13" y="14" width="9" height="7" rx="1.5"/><path d="M15 14v-2a2.5 2.5 0 0 1 5 0v2"/></g></svg><svg class="mk-narrow" width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="mkdot"></span></button>
     <button id="vQual" class="badge q" aria-label="Video quality">AUTO</button>
@@ -877,6 +891,7 @@ body.isfs #viewer.hideui{cursor:none}
     <button id="groupsBtn" class="opt"><span>Groups on Live screen</span><span class="sub" id="groupsCur"></span></button>
     <button id="afBtn" class="opt"><span>Alert filters</span><span class="sub" id="afCur"></span></button>
     <button id="sensBtn" class="opt"><span>Motion box sensitivity</span><span class="sub" id="sensCur">Medium</span></button>
+    <button id="pipTgl" class="tgl" role="switch" aria-checked="true"><span class="lbl">Picture-in-picture button<small>In the player: keep watching a camera in a small window while you use other apps or tabs.</small></span><span class="tog"></span></button>
     <div class="setrow" id="aszRow" hidden><span class="lbl">Alert size<small id="aszSub"></small></span><div class="dlchips" id="aszModes"></div></div>
     <div class="setrow" id="apvRow" hidden><span class="lbl">Alert preview panel<small id="apvSub"></small></span><div class="dlchips" id="apvModes"></div></div>
     <button id="legendBtn">Color legend</button>
@@ -911,10 +926,10 @@ body.isfs #viewer.hideui{cursor:none}
   <div class="sheet scroll">
     <h3 id="markTitle">Flag or protect</h3>
     <div class="meta" id="markInfo"></div>
-    <button id="markDl" hidden>Download this alert (MP4)&#8230;</button>
+    <div class="mkacts"><button id="markSnap"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Save picture</span></button><button id="markMotion" hidden aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span id="markMotionTxt">Motion boxes</span></button><button id="markPip" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="#fff" stroke="none"/></svg><span>Picture in picture</span></button><button id="markDl" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span id="markDlTxt">Download</span></button></div>
     <button id="mkFlag" class="tgl" role="switch" aria-checked="false"><span class="lbl">Flagged<small>Marks the alert to come back to. The Flagged filter shows just these.</small></span><span class="tog"></span></button>
     <button id="mkProt" class="tgl" role="switch" aria-checked="false"><span class="lbl">Protected<small>Blue Iris keeps it when it clears out old alerts and recordings, like Protect in UI3.</small></span><span class="tog"></span></button>
-    <div class="meta" id="markNote">Saved in Blue Iris, so UI3 and Blue Iris show it too.</div>
+    <div class="meta" id="markNote">Flag and protect are saved in Blue Iris, so UI3 and Blue Iris show them too.</div>
     <div class="btnrow"><button class="primary" id="mkDone">Done</button></div>
   </div>
 </div>
@@ -1027,7 +1042,12 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.0-dev' };   // bump the version with every change you copy to the www folder
+const APP = { name: 'Sightline', version: '0.17.0-dev', build: '2026-12-04 21:14' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+// Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
+function aboutBuild(){
+  const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
+  return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).toLocaleString([], { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' });
+}
 const INJECTED_SYSNAME = "%%SYSNAME%%";
 /* Note: never write two percent signs together anywhere else in this file \u2014 Blue Iris treats the
    text between them as a placeholder and blanks it out when serving the page. */
@@ -1490,6 +1510,7 @@ function buildGrid(){
     tileObserver.observe(el);
   }
   layoutGrid();
+  camWarnUpdate();
 }
 /* ---- drag to reorder: mouse = just drag; touch = press and hold, then drag ---- */
 const DR = { el:null, pid:null, sx:0, sy:0, x:0, y:0, type:'', active:false, timer:null, ghost:null, offX:0, offY:0, endedAt:-1e9, scrollTimer:null };
@@ -1587,7 +1608,7 @@ $('#legendBtn').addEventListener('click', () => { $('#sheet').hidden = true; $('
 $('#aboutBtn').addEventListener('click', () => {
   $('#sheet').hidden = true;
   $('#aboutName').textContent = APP.name;
-  $('#aboutVer').textContent = 'Version ' + APP.version + ' \u00b7 for Blue Iris';
+  $('#aboutVer').textContent = 'Version ' + APP.version + ' \u00b7 for Blue Iris' + (/[-+]/.test(APP.version) ? ` \u00b7 built ${aboutBuild()}` : '');
   const rows = [
     ['Blue Iris server', S.sys || 'Unknown'],
     ['Blue Iris version', S.biVersion || 'Not reported'],
@@ -1602,7 +1623,7 @@ function diagText(){
   const st = S.camStats || {}, mse = t => { try{ return !!(window.MediaSource && MediaSource.isTypeSupported(t)); }catch(e){ return false; } };
   const yn = b => b ? 'yes' : 'no', g = gvGroup();
   const lines = [
-    `Sightline ${APP.version} \u00b7 Blue Iris ${S.biVersion || 'not reported'}`,
+    `Sightline ${APP.version}` + (/[-+]/.test(APP.version) ? ` (built ${APP.build})` : '') + ` \u00b7 Blue Iris ${S.biVersion || 'not reported'}`,
     `Browser: ${navigator.userAgent}`,
     `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x \u00b7 touch ${yn(navigator.maxTouchPoints > 0)} \u00b7 home-screen app ${yn(matchMedia('(display-mode: standalone)').matches)} \u00b7 ${location.protocol.replace(':', '')}`,
     `Video support: H.264 ${yn(mse('video/mp4; codecs="avc1.42E01E"'))} \u00b7 H.265 ${yn(mse('video/mp4; codecs="hvc1.1.6.L93.B0"'))} \u00b7 streaming ${yn(VS_OK)}`,
@@ -2315,7 +2336,7 @@ document.addEventListener('visibilitychange', () => {
   gvSync();
   if(document.visibilityState === 'visible'){
     resumeSession(false);
-  } else if((hiddenAt = Date.now()) && V.open && VS.ctrl){
+  } else if((hiddenAt = Date.now()) && V.open && VS.ctrl && !pipActive()){
     const t = vsShownUtc(); if(t && V.mode === 'rec') V.pos = t;
     vsStop(true);
   }
@@ -2326,16 +2347,37 @@ async function refreshStatus(){
     const r = await api({cmd:'camlist'});
     for(const c of (r.data || [])){
       const t = tiles.get(c.optionValue); if(!t) continue;
+      const cam = S.camMap[c.optionValue], online = c.isOnline !== false && !c.isNoSignal;
+      if(cam){ cam.online = online; cam.why = c.isOnline === false ? 'offline' : c.isNoSignal ? 'no signal' : ''; }
+      t.el.classList.toggle('off', !online);
       const trig = !!(c.isTriggered || c.isAlerting);
       t.el.classList.toggle('trig', trig);
       t.el.classList.toggle('motion', !trig && !!c.isMotion);
       if(trig) t.trigSince = t.trigSince || Date.now(); else t.trigSince = 0;
     }
     tileLabels();
+    camWarnUpdate();
   }catch(e){}
 }
+/* Cameras on screen that are offline or have lost their signal: named in a note above the grid. Close it and it stays
+   closed until the set of cameras with a problem changes. Checked with the camera list every 2 s (highlights or labels
+   on) or every 10 s. */
+const CW = { hide: '' };
+function camWarnUpdate(){
+  const bad = [...tiles.keys()].map(id => S.camMap[id]).filter(c => c && c.online === false);
+  const key = bad.map(c => c.id).sort().join('|');
+  const el = $('#camWarn');
+  if(!bad.length || key === CW.hide){ el.hidden = true; return; }
+  const why = c => c.why || 'offline', same = bad.every(c => why(c) === why(bad[0]));
+  const names = bad.slice(0, 3).map(c => c.name).join(', ') + (bad.length > 3 ? ` and ${bad.length - 3} more` : '');
+  $('#camWarnTxt').textContent = bad.length === 1 ? `${bad[0].name} is ${why(bad[0]) === 'no signal' ? 'getting no signal' : 'offline'}`
+    : same ? `${bad.length} cameras ${why(bad[0]) === 'no signal' ? 'have no signal' : 'are offline'}: ${names}` : `${bad.length} cameras are offline or have no signal: ${names}`;
+  el.dataset.key = key; el.hidden = false;
+}
+$('#camWarnX').addEventListener('click', () => { CW.hide = $('#camWarn').dataset.key || ''; $('#camWarn').hidden = true; });
 // Blue Iris's own motion/trigger state, every 2 s while the grid is on screen
 setInterval(() => { if(canRefreshTiles() && (LV.hl || LV.labels)) refreshStatus(); }, 2000);
+setInterval(() => { if(canRefreshTiles() && !(LV.hl || LV.labels)) refreshStatus(); }, 10000);   // camera problems, when the faster check is off
 // Latest AI label per camera (from alerts in the last ~2 minutes), every 4 s
 const TA = {};
 /* ---- pop up cameras on detection (opt-in): while the Live grid is on screen, a new AI or camera detection of the
@@ -3231,6 +3273,7 @@ function openViewer(cam, opts = {}){
 function closeViewer(fromPop){
   if(!V.open) return;
   if(V.trim) trimEnd();
+  if(pipActive()) document.exitPictureInPicture().catch(() => {});   // the stream stops with the player
   V.open = false; V.playing = false;
   rgUpdate();
   ptzClose();
@@ -3319,7 +3362,7 @@ function setCamTitle(){
   $('#vDl').hidden = !(dlAlert() || (!V.grp && S.camMap[V.cam]));   // an alert's download, or any stretch of this camera's recordings
   $('#vDl').title = dlAlert() ? 'Download this alert (MP4)' : 'Download a clip (MP4)';
   $('#vDl').setAttribute('aria-label', dlAlert() ? 'Download this alert' : 'Download a clip');
-  markButton();
+  markButton(); pipButton();
   if(V.trim && (V.trim.a.camera !== V.cam || (V.trim.a.clip && V.trim.a !== V.alert))) trimEnd();
 }
 
@@ -3334,16 +3377,18 @@ const MK_FLAG_SVG = '<svg class="af-f" width="13" height="13" viewBox="0 0 24 24
 const MK_LOCK_SVG = '<svg class="af-p" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-label="Protected"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function markIcons(it){ const f = flagsOf(it); return (hasBit(f, MK.FLAG) ? MK_FLAG_SVG : '') + (hasBit(f, MK.PROT) ? MK_LOCK_SVG : ''); }
 const markable = it => !!(it && !it.isClip && it.path && recIdOf(it.path));
+const phoneBar = () => matchMedia('(max-width:420px)').matches;
 function markButton(){
   const b = $('#vMark'), a = V.alert && V.alert.camera === V.cam ? V.alert : null;
-  b.hidden = !markable(a);
+  b.hidden = !markable(a) && !(phoneBar() && V.open);       // phones: the "..." button also holds picture, PiP and download
   $('#viewer').classList.toggle('hasmark', !b.hidden);
   if(b.hidden) return;
+  if(!markable(a)){ b.classList.remove('flagged', 'prot'); b.setAttribute('aria-pressed', 'false'); b.title = 'More'; b.setAttribute('aria-label', 'More: save picture, motion boxes'); return; }
   const f = flagsOf(a), fl = hasBit(f, MK.FLAG), pr = hasBit(f, MK.PROT);
   b.classList.toggle('flagged', fl); b.classList.toggle('prot', pr);
   b.setAttribute('aria-pressed', fl || pr);
   b.title = fl && pr ? 'Flagged and protected' : fl ? 'Flagged' : pr ? 'Protected' : 'Flag or protect this alert';
-  b.setAttribute('aria-label', (matchMedia('(max-width:420px)').matches ? 'This alert: download, flag or protect' : 'Flag or protect this alert') + (fl || pr ? ' (' + b.title.toLowerCase() + ')' : ''));
+  b.setAttribute('aria-label', (phoneBar() ? 'More: save picture, motion boxes, flag or protect' : 'Flag or protect this alert') + (fl || pr ? ' (' + b.title.toLowerCase() + ')' : ''));
 }
 function markRender(){
   const it = MK.it; if(!it) return;
@@ -3352,12 +3397,17 @@ function markRender(){
   $('#mkProt').setAttribute('aria-checked', hasBit(f, MK.PROT));
   $('#markSheet .sheet').setAttribute('aria-busy', MK.busy);
 }
-function markOpen(it){
-  if(!markable(it)) return;
-  MK.it = it;
-  const dl = V.open && it === V.alert && V.alert.camera === V.cam && canExport(it);   // the download lives here too on phones
-  $('#markDl').hidden = !dl;
-  $('#markTitle').textContent = dl ? 'This alert' : 'Flag or protect';
+function markOpen(it, more){
+  if(!markable(it) && !more) return;
+  MK.it = markable(it) ? it : null;
+  const inPlayer = !!more && V.open;                          // the phone "..." sheet: save picture and motion boxes too
+  $('#markDl').hidden = true; $('#markPip').hidden = true;     // these two stay in the bar
+  $('#markSnap').hidden = !inPlayer;
+  $('#markMotion').hidden = !inPlayer || !!V.grp; markMotionShow();
+  $('.mkacts').hidden = !inPlayer;
+  for(const id of ['#mkFlag', '#mkProt', '#markNote']) $(id).hidden = !MK.it;
+  $('#markTitle').textContent = !MK.it ? camName(V.cam) : inPlayer ? 'This alert' : 'Flag or protect';
+  if(!MK.it){ $('#markInfo').textContent = V.mode === 'live' ? 'Live' : fmtClock(new Date(V.pos), true); $('#markSheet').hidden = false; return; }
   const d = new Date(it.date * 1000);
   $('#markInfo').textContent = `${camName(it.camera)} \u00b7 ${d.toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}`;
   markRender(); $('#markSheet').hidden = false;
@@ -3385,7 +3435,11 @@ async function markToggle(bit){
     }
   }finally{ MK.busy = false; markRender(); }
 }
-$('#vMark').addEventListener('click', () => { if(V.alert && V.alert.camera === V.cam) markOpen(V.alert); });
+$('#vMark').addEventListener('click', () => { const a = V.alert && V.alert.camera === V.cam ? V.alert : null; if(phoneBar()) markOpen(a, true); else if(a) markOpen(a); });
+$('#markSnap').addEventListener('click', () => { $('#markSheet').hidden = true; snapSave(); });
+function markMotionShow(){ $('#markMotion').setAttribute('aria-pressed', !!MB.on); $('#markMotionTxt').textContent = MB.on ? 'Motion boxes on' : 'Motion boxes off'; }
+$('#markMotion').addEventListener('click', () => { mbSet(!MB.on); markMotionShow(); });
+$('#markPip').addEventListener('click', () => { $('#markSheet').hidden = true; pipToggle(); });
 $('#mkFlag').addEventListener('click', () => markToggle(MK.FLAG));
 $('#mkProt').addEventListener('click', () => markToggle(MK.PROT));
 $('#mkDone').addEventListener('click', () => { $('#markSheet').hidden = true; });
@@ -3926,6 +3980,35 @@ function goLive(){
 }
 
 /* ---- recorded ---- */
+/* ---- Save this picture: a full-size JPEG of what's on screen (live, or the moment in the recording), straight from
+   Blue Iris, named after the camera and time. Falls back to the picture in the player if Blue Iris can't give one. ---- */
+async function snapSave(){
+  if(!V.open) return;
+  const c = S.camMap[V.cam], t = V.mode === 'live' ? Date.now() : Math.floor((typeof vsShownUtc === 'function' && vsShownUtc()) || V.pos);
+  const full = c && c.w > 0 ? `w=${c.w}&h=${c.h}` : V.grp ? `w=${V.grp.w}&h=${V.grp.h}` : '';
+  let url;
+  if(V.mode === 'live') url = `image/${camEnc(V.cam)}?${full}${V.grp ? GROUP_ARGS : ''}&q=95&${sq()}&t=${Date.now()}`;
+  else {
+    const save = V.pos; V.pos = t; url = recUrl().replace(/([?&])w=\d+&h=\d+/, '$1' + (full || 'w=1920&h=1080')).replace(/&q=\d+/, '&q=95'); V.pos = save;
+  }
+  const d = new Date(t), p2 = n => String(n).padStart(2, '0');
+  const name = `${camName(V.cam).replace(/[\\/:*?"<>|]+/g, '-')} ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}.${p2(d.getMinutes())}.${p2(d.getSeconds())}.jpg`;
+  let blob = null;
+  try{
+    const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
+    if(r.ok && /image\//i.test(r.headers.get('Content-Type') || '')) blob = await r.blob();
+  }catch(e){}
+  if(!blob){                                      // the picture in the player instead (the video's own size)
+    const src = mbSource();
+    if(src){ try{ const cv = document.createElement('canvas'); cv.width = src.w; cv.height = src.h; cv.getContext('2d').drawImage(src.el, 0, 0);
+      blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92)); }catch(e){} }
+  }
+  if(!blob){ toast('Couldn\u2019t get a picture from Blue Iris', 4000); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast('Saved ' + name, 3000);
+}
+$('#vSnap').addEventListener('click', snapSave);
 function recUrl(){
   const fa = frameArgs(), pos = Math.floor(V.pos);
   if(clipMode() && CL.cur){
@@ -4015,6 +4098,35 @@ const OPAQUE = 'sv' + Math.random().toString(36).slice(2, 10);
 const VS = { ctrl:null, jm:null, gen:0, kind:'', speed:1, started:false, last:null, frames:[], fedMs:0, t0:0,
   gotKey:false, codec:'H264', aud:null, wrap:0, lastRaw:-1, failed:{}, retry:0 };
 const vEl = $('#vVideo');
+/* ---- Picture in picture: the player's video in a small window that stays on top while you use other tabs or apps.
+   The stream keeps going while it's open, even with Sightline in the background. Button on by default; Settings can hide it. ---- */
+const PIP = { on: store.get('bis_pip') !== '0' };
+const pipAvail = () => PIP.on && !!document.pictureInPictureEnabled;
+const pipActive = () => document.pictureInPictureElement === vEl;
+function pipButton(){ $('#vPip').hidden = !pipAvail() || !V.open; $('#vPip').setAttribute('aria-pressed', pipActive()); }
+async function pipToggle(){
+  try{
+    if(pipActive()){ await document.exitPictureInPicture(); return; }
+    if(vEl.hidden || !VS.started || vEl.readyState < 2){
+      toast(V.mode === 'rec' && !V.playing ? 'Press play first: picture in picture needs the video playing' : 'Picture in picture needs the video playing', 3500); return;
+    }
+    await vEl.requestPictureInPicture();
+  }catch(e){ toast('Picture in picture isn\u2019t available here', 3500); diagNote('pip: ' + ((e && e.message) || e)); }
+  pipButton();
+}
+$('#vPip').addEventListener('click', pipToggle);
+vEl.addEventListener('enterpictureinpicture', pipButton);
+vEl.addEventListener('leavepictureinpicture', () => {
+  pipButton();
+  if(document.visibilityState !== 'visible' && V.open && VS.ctrl){ const t = vsShownUtc(); if(t && V.mode === 'rec') V.pos = t; vsStop(true); }   // closed from another app
+});
+$('#pipTgl').addEventListener('click', () => {
+  PIP.on = !PIP.on; store.set('bis_pip', PIP.on ? null : '0'); $('#pipTgl').setAttribute('aria-checked', PIP.on);
+  if(!PIP.on && pipActive()) document.exitPictureInPicture().catch(() => {});
+  pipButton();
+});
+$('#pipTgl').setAttribute('aria-checked', PIP.on);
+$('#pipTgl').hidden = !document.pictureInPictureEnabled;
 const useVideo = () => VS_OK && !VS.failed[V.cam];
 
 /* ---- video quality ----

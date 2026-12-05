@@ -43,6 +43,7 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **Show the whole picture** of a camera whose shape doesn't fit the grid, such as a 4:3 doorbell: one switch in the same menu fits all of it in the tile instead of cutting off the edges.
 - **Hidden and disabled cameras stay out of the way.** Cameras marked Hidden in Blue Iris, and disabled cameras, don't appear in the grid or the alerts. A setting lets you show hidden cameras if you want them.
 - **Activity at a glance.** A tile's border lights up when Blue Iris sees motion (white) or a trigger, colored by what the AI found (person, vehicle, animal, delivery), with a label such as **"Dog 88%"**.
+- **A heads-up when a camera is offline** or has lost its signal, right above the tiles.
 - **Optional motion boxes on the tiles** show *where* something is moving, so you can follow the dog around the house without opening each camera.
 - **Pop up cameras on detection** (optional): pick People, Vehicles, Animals and/or your own labels (choose from what your cameras have detected lately, such as Dogs or UPS, or type one), and while the grid is on screen a camera that detects one pops up large with live video for 20 seconds. Click it to open the camera.
 
@@ -60,6 +61,7 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **Preview alerts on a computer.** Point at an alert and a large panel beside the list plays it as a quick flip-book of 8 frames, like UI3's mouse-over preview but bigger. Click the picture to open it. **Smooth** mode plays real sped-up video instead (more work for Blue Iris, so best on a capable server); or turn it off. Phones are unchanged.
 - **Flag or protect alerts, like UI3.** Flag one to come back to (the Flagged filter shows just those), or protect it so Blue Iris keeps it when clearing out old alerts and recordings. Use the flag button in the player (the "⋯" button on a phone, which also holds the download), or right-click an alert in the list (long-press on Android). It's saved in Blue Iris, so UI3 shows it too, and flagged and protected alerts are marked in the list.
 - **Tap an alert to play it** from the moment it happened. Alerts play straight from their recording file, as in UI3's Clips list.
+- **Save a picture** of any moment as a full-size JPEG, and keep watching in a small **picture-in-picture** window while you use other apps.
 - **Download an alert as an MP4** with the download button in the player. Blue Iris prepares the clip (the same export UI3 uses) and your browser saves it with a readable name such as `Driveway 2026-10-18 4-39-56 PM.mp4`. By default it's re-encoded to H.264, which plays smoothly in any player, with the camera's overlay and audio; you can choose the Blue Iris encoder profile, or the original recording instead (fastest, nothing lost, but some players show it choppy). Download the whole alert, or choose the start and end: drag the blue handles on the timeline or set them at the playhead, anywhere on the timeline, up to 2 hours (from one recording file). Cancel while Blue Iris prepares it if you change your mind.
 
 ### Player
