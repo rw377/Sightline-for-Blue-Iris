@@ -93,13 +93,13 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 
 ## Screenshots
 
-**Zoom, motion box sensitivity and alert filters**
+**Extra large alerts, the player's ⋯ menu and All clips** (phones): bigger alert pictures (Settings → Interface → Alert size), the ⋯ menu with Save picture, Motion boxes and Flagged / Protected, and every recording Blue Iris keeps with the optional All clips button.
 
-![Zoom, motion sensitivity and alert filters](docs/screenshots/features.png)
+![Extra large alerts, the player's more menu with save picture, motion boxes, flag and protect, and the All clips list](docs/screenshots/features.png)
 
-**Settings, color legend and About**
+**Settings and About**
 
-![Settings, color legend and About](docs/screenshots/settings.png)
+![Settings: live view options, interface options including picture in picture and alert size, and About](docs/screenshots/settings.png)
 
 **Server status and system log** (Settings → Server): CPU, memory, disks and how many days of footage each camera keeps. The system log can be **filtered** (here: warnings & errors) and **searched**.
 
@@ -107,7 +107,9 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 
 **Desktop**
 
-![Live view on desktop with motion boxes](docs/screenshots/desktop-live.png)
+A panoramic camera gets a Wide tile automatically, and a note says when a camera is offline:
+
+![Live view on desktop with a panoramic camera on a wide tile and an offline-camera note](docs/screenshots/desktop-live.png)
 
 Optional pop-ups bring a camera up large when it detects what you pick (here a dog):
 
