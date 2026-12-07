@@ -1,0 +1,73 @@
+import asyncio, json, urllib.request
+from playwright.async_api import async_playwright
+LOG = lambda: json.loads(urllib.request.urlopen('http://127.0.0.1:8811/__log').read())
+async def login(pg):
+    await pg.goto("http://127.0.0.1:8811/sightline.htm"); await pg.wait_for_selector('#login:not([hidden])')
+    await pg.fill("#user","demo"); await pg.fill("#pass","demo"); await pg.click("#loginBtn"); await pg.wait_for_selector(".tile")
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); errs = []
+        # ---- desktop: whole picture switch, sizes sheet, All clips
+        pg = await (await b.new_context(viewport={"width":1280,"height":800}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        await login(pg); await pg.wait_for_timeout(1500)
+        await pg.click('.tile[data-cam="Doorbell"]', button='right'); await pg.wait_for_timeout(300)
+        print('size sheet:', await pg.evaluate("[...document.querySelectorAll('#tsizeOpts .lbl')].map(l => l.firstChild.textContent.trim()).join(' | ')"))
+        await pg.click('[data-tfit="Doorbell"]'); await pg.wait_for_timeout(300)
+        print('doorbell fit:', await pg.evaluate("$('.tile[data-cam=Doorbell]').classList.contains('fit')"), '| stored', await pg.evaluate("localStorage.getItem('bis_tfit')"))
+        await pg.click('#tsizeDone'); await pg.wait_for_timeout(800)
+        await pg.screenshot(path='shots/fit-1280.png')
+        # pano: choose Normal explicitly, then back to Wide (automatic again)
+        await pg.click('.tile[data-cam="BackPano"]', button='right'); await pg.wait_for_timeout(300)
+        print('pano sheet wide note:', await pg.text_content('[data-tsize="w"] small'))
+        await pg.click('[data-tsize="n"]'); await pg.wait_for_timeout(300)
+        print('pano normal: span', await pg.evaluate("$('.tile[data-cam=BackPano]').style.gridColumn || 'none'"), '| stored', await pg.evaluate("localStorage.getItem('bis_tsize')"))
+        await pg.click('[data-tsize="w"]'); await pg.wait_for_timeout(300)
+        print('pano wide again: span', await pg.evaluate("$('.tile[data-cam=BackPano]').style.gridColumn"), '| stored', await pg.evaluate("localStorage.getItem('bis_tsize')"))
+        await pg.click('#tsizeDone')
+        # Alert filters: add All clips
+        await pg.click('#menuBtn'); await pg.click('#afBtn'); await pg.wait_for_timeout(500)
+        has = await pg.locator('#afSheet [data-af="clips"]').count()
+        print('All clips in filter list:', has, '|', await pg.text_content('#afSheet [data-af="clips"]') if has else '')
+        if has: await pg.click('#afSheet [data-af="clips"]')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+        if await pg.is_visible('#afSheet'): await pg.click('#afDone')
+        await pg.click(".tabs button[data-tab=alerts]"); await pg.wait_for_timeout(1200)
+        print('chips:', await pg.evaluate("[...document.querySelectorAll('#afChips .chip')].map(c => c.textContent).join(' | ')"))
+        await pg.click('#afChips [data-f="clips"]'); await pg.wait_for_timeout(2000)
+        rows = await pg.evaluate("[...document.querySelectorAll('#alertList .alert')].slice(0, 6).map(b => b.querySelector('.tags').textContent + ' / ' + b.querySelector('.acam').textContent + ' / ' + b.querySelector('.dur').textContent)")
+        print('clip rows:', rows, '| total', await pg.evaluate("document.querySelectorAll('#alertList .alert').length"))
+        cl = LOG()['cliplist'][-1]; print('cliplist args:', {k: cl[k] for k in ('camera', 'view')})
+        print('alert item from clip list skipped:', await pg.evaluate("![...document.querySelectorAll('#alertList .alert')].some(b => b._it.path === '@" + str(10000 + 166) + "')"))
+        garage = await pg.evaluate("[...document.querySelectorAll('#alertList .alert')].filter(b => b._it.camera === 'Garage').slice(0,2).map(b => b.querySelector('.dur').textContent)")
+        print('garage (continuous) durations:', garage)
+        await pg.screenshot(path='shots/clips-1280.png')
+        # open one: plays in the player; flag button hidden; download says recording
+        await pg.click('#alertList .alert >> nth=1'); await pg.wait_for_timeout(1500)
+        print('player:', await pg.evaluate("[V.open, V.mode, V.alert && V.alert.isClip, V.clip && V.clip.path]"), '| mark hidden', await pg.is_hidden('#vMark'))
+        await pg.click('#vDl'); await pg.wait_for_timeout(300)
+        print('dl sheet:', await pg.text_content('#dlTitle'), '|', await pg.evaluate("[...document.querySelectorAll('#dlRanges .opt span:first-child')].map(s => s.textContent).join(' / ')"))
+        async with pg.expect_download() as d: await pg.click('#dlGo')
+        print('export path:', LOG()['export'][0].get('path'))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
+        # combine: People while clips -> clips dropped
+        await pg.click('#afChips [data-f="people"]', modifiers=['Shift']); await pg.wait_for_timeout(800)
+        print('after shift+People:', await pg.evaluate("A.sel.join(',') + ' view=' + A.view"))
+        # ---- phone: alert sizes
+        for mode in ('std', 'l', 'xl'):
+            ctx = await b.new_context(viewport={"width":412,"height":915}, device_scale_factor=2.6, is_mobile=True, has_touch=True)
+            pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            await pg.goto("http://127.0.0.1:8811/sightline.htm"); await pg.evaluate(f"localStorage.setItem('bis_asize', '{mode}'); localStorage.setItem('bis_tab','alerts'); localStorage.setItem('bis_tip_af','1')")
+            await pg.reload(); await pg.fill("#user","demo"); await pg.fill("#pass","demo"); await pg.click("#loginBtn"); await pg.wait_for_selector('.alert'); await pg.wait_for_timeout(3000)
+            n = await pg.evaluate("[...document.querySelectorAll('.alert')].filter(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length")
+            hi = await pg.evaluate("[...document.querySelectorAll('.alert img')].slice(0,3).map(i => i.src.split('?')[0].split('/').slice(-3).join('/'))")
+            tw = await pg.evaluate("Math.round(document.querySelector('.thumb').getBoundingClientRect().width)")
+            print('phone', mode, ': alerts fully on screen', n, '| thumb width', tw, '| first pictures', hi)
+            await pg.screenshot(path=f'shots/asize-{mode}.png')
+            if mode == 'std':
+                await pg.click('#menuBtn'); await pg.wait_for_timeout(300)
+                print('  settings row visible', await pg.is_visible('#aszRow'), '| chips', await pg.text_content('#aszModes'), '|', await pg.text_content('#aszSub'))
+                await pg.click('[data-asz="xl"]'); await pg.wait_for_timeout(300)
+                print('  -> stored', await pg.evaluate("localStorage.getItem('bis_asize')"), '| body', await pg.evaluate("document.body.className"))
+            await ctx.close()
+        print('errors:', errs); await b.close()
+asyncio.run(main())

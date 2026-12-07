@@ -251,6 +251,8 @@ While the Live screen is open, Sightline checks Blue Iris for motion / trigger s
 
 Sightline is deliberately simple: **one HTML file with inline CSS and JavaScript, no build step and no dependencies** apart from the bundled jmuxer library. Edit `www/sightline.htm`, copy it to Blue Iris's `www` folder and reload.
 
+**Testing without Blue Iris:** the [`tools`](tools) folder has a pretend Blue Iris server (drawn camera pictures, sign in as demo / demo), scripts that click through Sightline in a hidden Chrome window and report what they see, and the scripts that make the README screenshots. See [tools/README.md](tools/README.md). None of it is needed to run Sightline.
+
 **Two rules that Blue Iris imposes on `.htm` files:**
 
 1. **Keep the file ASCII-only.** Blue Iris serves `.htm` files as Latin-1, so any non-ASCII character is garbled. Use `\uXXXX` escapes in JavaScript and `&#NNNN;` entities in HTML.
