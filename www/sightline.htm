@@ -522,6 +522,7 @@ body.isfs #viewer.hideui{cursor:none}
 .field input{width:100%;height:46px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:16px}
 .field input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 .check{display:flex;align-items:center;gap:9px;margin:4px 0 20px;color:var(--muted);font-size:14px}
+#loginCancel{width:100%;margin-top:10px;justify-content:center}
 .check input{width:18px;height:18px;accent-color:var(--accent)}
 .primary{width:100%;height:48px;border-radius:12px;background:var(--accent);color:#04121b;font-weight:750;font-size:16px}
 .primary:disabled{opacity:.5}
@@ -762,6 +763,7 @@ body.isfs #viewer.hideui{cursor:none}
     <label class="field"><span>Password</span><input id="pass" name="password" type="password" autocomplete="current-password" required></label>
     <label class="check"><input type="checkbox" id="remember"> Stay signed in on this device</label>
     <button class="primary" id="loginBtn">Sign in</button>
+    <button type="button" id="loginCancel" hidden>Cancel</button>
     <div class="err" id="loginErr"></div>
   </form>
 </div>
@@ -1049,7 +1051,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-beta.3', build: '2026-12-07 13:00' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-beta.4', build: '2026-12-07 15:30' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -1200,11 +1202,14 @@ function sessionWho(r, from){
   return { user: d.user || '', admin: d.admin === undefined ? null : !!d.admin, clips: d.clips === undefined ? null : !!d.clips,
            lan: d.lan === undefined ? null : !!d.lan, from };
 }
+const limitedSession = () => !!(S.who && S.who.clips === false);   // signed in, but not allowed alerts and clips
 const whoText = () => { const w = S.who; return w ? `user "${w.user || 'unnamed'}"` : 'this session'; };
 function setSession(r, from = 'sign-in'){
   S.session = r.session || S.session;
   S.who = sessionWho(r, from);
-  store.set('bis_session', S.session);
+  // Blue Iris's own page session can be its "Anonymous" user (no login asked on the LAN, e.g. behind a reverse
+  // proxy): keep the user's own saved session for next time instead of overwriting it with that one
+  if(!(from === 'page' && S.who.clips === false && store.get('bis_session'))) store.set('bis_session', S.session);
   try{ document.cookie = 'session=' + S.session + '; path=/; SameSite=Lax'; }catch(e){}
   const name = r.data && r.data['system name'];
   if(name) S.sys = name;
@@ -1217,22 +1222,22 @@ const camEnc = c => encodeURIComponent(c);
 async function boot(){
   if(isInjected(INJECTED_SYSNAME)) S.sys = INJECTED_SYSNAME;
   const candidates = [];
-  if(isInjected(INJECTED_SESSION)) candidates.push(INJECTED_SESSION);
-  const saved = store.get('bis_session'); if(saved) candidates.push(saved);
+  if(isInjected(INJECTED_SESSION) && store.get('bis_out') !== '1') candidates.push(INJECTED_SESSION);   // not after Sign out
+  const saved = store.get('bis_session'); if(saved && !candidates.includes(saved)) candidates.push(saved);
   try{
     let fallback = null;
     for(const s of candidates){
       const r = await checkSession(s);
       if(!r) continue;
       const from = s === saved ? 'saved session' : 'page';
-      // Not allowed alerts and clips, and there's a saved login (which may be a different user): try that first
-      if(r.data && r.data.clips === false && staySignedIn() && hasSavedLogin()){ if(!fallback) fallback = { s, r, from }; continue; }
+      // Not allowed alerts and clips (Blue Iris's "Anonymous" page session, say): look for a better one first
+      if(r.data && r.data.clips === false){ if(!fallback) fallback = { s, r, from }; continue; }
       S.session = s; setSession(r, from); return start();
     }
     if(fallback){
-      const st = await reauth();
+      const st = staySignedIn() && hasSavedLogin() ? await reauth() : 'nocreds';
       if(st === 'ok') return start();
-      S.session = fallback.s; setSession(fallback.r, fallback.from); return start();
+      S.session = fallback.s; setSession(fallback.r, fallback.from); return start();   // live view works; Alerts offers Sign in
     }
   }catch(e){ return showOffline(); }            // couldn't reach Blue Iris at all: wait and retry, don't ask to log in
   const st = await reauth();
@@ -1263,7 +1268,15 @@ function showLogin(msg){
   $('#loginTitle').hidden = !S.sys;              // no server name: the Sightline line above says it all
   $('#loginErr').textContent = msg || '';
   $('#user').value = store.get('bis_u') || $('#user').value;
+  $('#loginCancel').hidden = !(started && S.session && !$('#app').hidden);   // signing in from inside the app
 }
+// Sign in as a Blue Iris user from inside the app: when the session is one that can't see alerts and clips
+function signInFromApp(msg){
+  $('#sheet').hidden = true;
+  showLogin(msg || 'Sign in with your Blue Iris account.');
+  $('#user').focus();
+}
+$('#loginCancel').addEventListener('click', () => { $('#login').hidden = true; $('#loginErr').textContent = ''; });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('#loginBtn'); btn.disabled = true; $('#loginErr').textContent = '';
@@ -1271,13 +1284,16 @@ $('#loginForm').addEventListener('submit', async e => {
   try{
     const res = await loginWithPassword(u, p);
     if(!res.ok){ $('#loginErr').textContent = res.reason; return; }
+    const wasStarted = started && !$('#app').hidden;
     setSession(res.r);
+    store.set('bis_out', null);
     store.set('bis_stay', $('#remember').checked ? '1' : '0');
     if($('#remember').checked) saveLogin(u, p); else { store.set('bis_u', u); forgetLogin(); }
     updateStayUi();
     $('#pass').value = '';
     $('#login').hidden = true;
-    start();
+    await start();
+    if(wasStarted && S.tab === 'alerts') loadAlerts(true);     // signed in from the Alerts message: load them now
   }catch(err){ $('#loginErr').textContent = err.message; }
   finally{ btn.disabled = false; }
 });
@@ -2679,13 +2695,16 @@ $('#menuBtn').addEventListener('click', () => {
   $('#sheetMeta').textContent = (S.sys ? S.sys + ' \u00b7 ' : '') + S.cams.length + ' cameras';
   applyLiveOpts(); updateGroupsUi(); updateAfUi();
   $('#aboutCur').textContent = 'v' + APP.version;
+  $('#logoutBtn').textContent = limitedSession() ? `Sign in (now: ${(S.who && S.who.user) || 'Anonymous'}, no alerts)` : 'Sign out';
   $('#sheet').hidden = false;
 });
 $('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet' || e.target.id === 'setDone') $('#sheet').hidden = true; });
 $('#logoutBtn').addEventListener('click', async () => {
+  if(limitedSession()) return signInFromApp(`You're using Blue Iris as "${(S.who && S.who.user) || 'Anonymous'}". Sign in with your Blue Iris account.`);
   $('#sheet').hidden = true;
   try{ await api({cmd:'logout'}, false); }catch(e){}
   store.set('bis_session', null); store.set('bis_u', null); store.set('bis_p', null);
+  store.set('bis_out', '1');                   // next visit asks to sign in instead of using Blue Iris's page session
   S.session = '';
   $('#app').hidden = true;
   showLogin('Signed out.');
@@ -3072,8 +3091,14 @@ async function loadAlerts(reset){
       const r = clips ? await api({cmd:'cliplist', camera:A.cam, startdate:start, enddate:A.end, view:'all'})
         : await alertQuery({cmd:'alertlist', camera:A.cam, startdate:start, enddate:A.end, view:A.view}, () => gen !== A.gen);
       if(gen !== A.gen) return;
-      if(r.result !== 'success') throw new Error((clips ? 'Could not load recordings: ' : 'Could not load alerts: ') +
-        (isDenied(r) ? `Blue Iris denied access for ${whoText()}. Check that this Blue Iris user may view clips and alerts.` : ((r.data && r.data.reason) || 'Blue Iris gave no reason')));
+      if(r.result !== 'success'){
+        const what = clips ? 'recordings' : 'alerts';
+        const err = new Error(!isDenied(r) ? `Could not load ${what}: ` + ((r.data && r.data.reason) || 'Blue Iris gave no reason')
+          : limitedSession() ? `Blue Iris let this browser in as "${S.who.user || 'Anonymous'}" without asking for a sign-in, and that user can't see ${what}. Sign in with your Blue Iris account to see them.`
+          : `Could not load ${what}: Blue Iris denied access for ${whoText()}. Check that this Blue Iris user may view clips and alerts.`);
+        err.signIn = isDenied(r);
+        throw err;
+      }
       let raw = (r.data || []).filter(x => x && x.path && !A.seen.has(x.path));
       if(clips) raw = raw.filter(x => !x.clip && /\.bvr$/i.test(x.path)).map(clipItem);   // recording files (alert items carry a clip field)
       raw.sort((a,b) => b.date - a.date);
@@ -3104,8 +3129,10 @@ async function loadAlerts(reset){
     }
   }catch(e){
     if(gen !== A.gen) return;
-    $('#alertMore').innerHTML = esc(e.message === 'session' ? '' : e.message) + '<div style="margin-top:12px"><button id="retryBtn">Retry</button></div>';
+    $('#alertMore').innerHTML = esc(e.message === 'session' ? '' : e.message) + '<div style="margin-top:12px;display:flex;gap:10px;justify-content:center">' +
+      (e.signIn ? '<button id="signInBtn" class="primary" style="width:auto;flex:none;padding:0 22px">Sign in</button>' : '') + '<button id="retryBtn">Retry</button></div>';
     $('#retryBtn').onclick = () => loadAlerts(false);
+    if(e.signIn) $('#signInBtn').onclick = () => signInFromApp(limitedSession() ? 'Sign in with your Blue Iris account to see alerts.' : '');
     A.exhausted = true;
   }finally{
     if(gen === A.gen) A.loading = false;

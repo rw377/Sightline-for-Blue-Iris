@@ -4,7 +4,9 @@ All notable changes to Sightline for Blue Iris. Released versions match what **S
 
 ## Unreleased (next: 0.17.1)
 
-Pre-release for testing: **0.17.1-beta.3** (2026-12-07) has everything below (beta.1 had all but the Settings Done button; beta.2 let the list show through under the Done row on iPhones).
+Pre-release for testing: **0.17.1-beta.4** (2026-12-07) has everything below (beta.1 had all but the Settings Done button; beta.2 let the list show through under the Done row on iPhones; beta.3 had all but the Anonymous sign-in below).
+
+- **Signing in when Blue Iris lets you in as "Anonymous" (#4).** When Blue Iris doesn't ask for a login (on the LAN, or behind a reverse proxy, which makes every visit look local), it builds a session for its "Anonymous" user into the page, and Sightline used it: live view worked, but Alerts said "Access denied". Now: Alerts explains this and offers **Sign in** (with Cancel); Settings shows **Sign in** instead of Sign out while you're Anonymous; at start Sightline prefers any session that may see alerts (your own saved one, even without "Stay signed in") over Blue Iris's page session and never overwrites yours with it; and after **Sign out**, the next visit asks you to sign in instead of quietly using the Anonymous session.
 
 - **Done button in Settings (#5).** Settings was the only popup without one: it closed only by tapping the dimmed area above it, Back or Esc, which left iPhone home-screen apps (no Back button) stuck. In every popup that scrolls (Settings, Alert filters, pop-up labels, downloads and others) the Done row now stays at the bottom of the screen while you scroll.
 
