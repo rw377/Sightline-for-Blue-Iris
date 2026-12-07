@@ -4,7 +4,7 @@ All notable changes to Sightline for Blue Iris. Released versions match what **S
 
 ## Unreleased (next: 0.17.1)
 
-Pre-release for testing: **0.17.1-beta.2** (2026-12-07) has everything below (beta.1 had all but the Settings Done button).
+Pre-release for testing: **0.17.1-beta.3** (2026-12-07) has everything below (beta.1 had all but the Settings Done button; beta.2 let the list show through under the Done row on iPhones).
 
 - **Done button in Settings (#5).** Settings was the only popup without one: it closed only by tapping the dimmed area above it, Back or Esc, which left iPhone home-screen apps (no Back button) stuck. In every popup that scrolls (Settings, Alert filters, pop-up labels, downloads and others) the Done row now stays at the bottom of the screen while you scroll.
 

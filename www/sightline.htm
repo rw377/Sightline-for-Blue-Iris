@@ -381,7 +381,10 @@ body.isfs #viewer.hideui{cursor:none}
 .sensdesc b{color:var(--accent)}
 .sheet.scroll{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 /* Done stays in view while a long popup scrolls (iPhone home-screen apps have no Back, and the dimmed area is easy to miss) */
-.sheet.scroll>.btnrow:last-child{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -8px;padding:10px 22px 6px;box-shadow:0 -1px 0 var(--line)}
+/* The row takes over the popup's bottom padding (home-indicator space included): a stuck element stops at the
+   padding edge, so with padding below it the list showed through underneath (Safari, 45 px on an iPhone app) */
+.sheet.scroll:has(>.btnrow:last-child){padding-bottom:0}
+.sheet.scroll>.btnrow:last-child{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -8px;padding:10px 22px calc(10px + var(--safe-b));box-shadow:0 -1px 0 var(--line)}
 .sheet .sect{margin:16px 14px 2px;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
 .sheet .tgl{justify-content:space-between;text-align:left}
 .sheet .lbl{display:block;min-width:0}
@@ -1046,7 +1049,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-beta.2', build: '2026-12-07 12:05' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-beta.3', build: '2026-12-07 13:00' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
