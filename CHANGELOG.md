@@ -4,7 +4,9 @@ All notable changes to Sightline for Blue Iris. Released versions match what **S
 
 ## Unreleased (next: 0.17.1)
 
-Pre-release for testing: **0.17.1-beta.1** (2026-12-07) has everything below.
+Pre-release for testing: **0.17.1-beta.2** (2026-12-07) has everything below (beta.1 had all but the Settings Done button).
+
+- **Done button in Settings (#5).** Settings was the only popup without one: it closed only by tapping the dimmed area above it, Back or Esc, which left iPhone home-screen apps (no Back button) stuck. In every popup that scrolls (Settings, Alert filters, pop-up labels, downloads and others) the Done row now stays at the bottom of the screen while you scroll.
 
 - **"Could not load alerts: Access denied" behind a reverse proxy (#4).** When Blue Iris only asks for a login from outside the LAN and Sightline is reached through a proxy on the LAN, the session Blue Iris builds into the page can belong to a different Blue Iris user than the one saved in Sightline, one that isn't allowed alerts and clips. Sightline now reads who each session belongs to (user, admin, allowed alerts and clips, as UI3 does): at start it prefers the saved login over a session that isn't allowed alerts and clips, and when Blue Iris answers "Access denied" it signs in with the saved login once and asks again. If the user really isn't allowed, the message names the Blue Iris user. Copy diagnostics has a new **Session** line (user, admin, alerts and clips, LAN, where the session came from), and About shows the session's user.
 - **Snapshot tiles no longer flash** when the next picture comes in (seen in Firefox on Android, every 1.5 s with live video off). The new picture is decoded first and laid over the old one, which is removed once the new one is on screen.

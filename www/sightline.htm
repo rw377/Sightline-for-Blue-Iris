@@ -380,6 +380,8 @@ body.isfs #viewer.hideui{cursor:none}
 .sensdesc{min-height:44px;margin:14px 14px 0;padding:10px 12px;border-radius:10px;background:var(--surface2);font-size:14px;color:var(--text)}
 .sensdesc b{color:var(--accent)}
 .sheet.scroll{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* Done stays in view while a long popup scrolls (iPhone home-screen apps have no Back, and the dimmed area is easy to miss) */
+.sheet.scroll>.btnrow:last-child{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -8px;padding:10px 22px 6px;box-shadow:0 -1px 0 var(--line)}
 .sheet .sect{margin:16px 14px 2px;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
 .sheet .tgl{justify-content:space-between;text-align:left}
 .sheet .lbl{display:block;min-width:0}
@@ -905,6 +907,7 @@ body.isfs #viewer.hideui{cursor:none}
     <a href="ui3.htm" target="_blank" rel="noopener">Open full Blue Iris UI (UI3)</a>
     <button id="logoutBtn">Sign out</button>
     <button id="aboutBtn" class="opt"><span>About</span><span class="sub" id="aboutCur"></span></button>
+    <div class="btnrow"><button class="primary" id="setDone">Done</button></div>
   </div>
 </div>
 
@@ -1043,7 +1046,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-beta.1', build: '2026-12-07 10:30' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-beta.2', build: '2026-12-07 12:05' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -2675,7 +2678,7 @@ $('#menuBtn').addEventListener('click', () => {
   $('#aboutCur').textContent = 'v' + APP.version;
   $('#sheet').hidden = false;
 });
-$('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet') $('#sheet').hidden = true; });
+$('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet' || e.target.id === 'setDone') $('#sheet').hidden = true; });
 $('#logoutBtn').addEventListener('click', async () => {
   $('#sheet').hidden = true;
   try{ await api({cmd:'logout'}, false); }catch(e){}
