@@ -1043,7 +1043,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-dev', build: '2026-12-07 09:40' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-dev', build: '2026-12-07 09:50' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -2167,7 +2167,7 @@ setInterval(() => {
   if(GV.blankN >= 3){ GV.blankN = 0; store.set('bis_gvblank', navigator.userAgent); gvFail(gen, 'tiles came out blank in this browser', true); }
 }, 2000);
 function gvStop(){
-  GV.gen++; GV.key = ''; clearTimeout(GV.watch);
+  GV.gen++; GV.key = ''; GV.started = false; clearTimeout(GV.watch);   // started: diagnostics say "playing" only while it is
   if(GV.ctrl){ try{ GV.ctrl.abort(); }catch(e){} GV.ctrl = null; }
   if(GV.jm){ try{ GV.jm.destroy(); }catch(e){} GV.jm = null; }
   // Throw the hidden player away: it would otherwise play out the old stream's buffered frames, which would then be
