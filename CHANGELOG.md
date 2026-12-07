@@ -2,6 +2,12 @@
 
 All notable changes to Sightline for Blue Iris. Released versions match what **Settings → About** shows; a version ending in `-dev` is a work-in-progress copy from `main`.
 
+## Unreleased (next: 0.17.1)
+
+- **"Could not load alerts: Access denied" behind a reverse proxy (#4).** When Blue Iris only asks for a login from outside the LAN and Sightline is reached through a proxy on the LAN, the session Blue Iris builds into the page can belong to a different Blue Iris user than the one saved in Sightline, one that isn't allowed alerts and clips. Sightline now reads who each session belongs to (user, admin, allowed alerts and clips, as UI3 does): at start it prefers the saved login over a session that isn't allowed alerts and clips, and when Blue Iris answers "Access denied" it signs in with the saved login once and asks again. If the user really isn't allowed, the message names the Blue Iris user. Copy diagnostics has a new **Session** line (user, admin, alerts and clips, LAN, where the session came from), and About shows the session's user.
+- **Snapshot tiles no longer flash** when the next picture comes in (seen in Firefox on Android, every 1.5 s with live video off). The new picture is decoded first and laid over the old one, which is removed once the new one is on screen.
+- **Live tiles in Firefox on Android (#3), to be confirmed:** the hidden player of the group video is no longer fully transparent and behind the page, which may have made Firefox stop decoding it (tiles went black after a moment). If the tiles still stop updating for 6 s, Sightline restarts the video later and uses snapshots meanwhile; if every tile on screen comes out pure black or empty for 6 s, it uses snapshots for the rest of the browser session. Both show in Copy diagnostics.
+
 ## 0.17.0 — 2026-12-05
 
 - **All clips** (an optional filter button, like UI3's Clips): add it in **Settings → Alert filters** and the alert list can show every recording Blue Iris keeps, with or without an alert (motion-only recordings, alerts the AI cancelled, continuous recording files), labelled **Recording** with camera, start time and length. Tap one to play it from its start; download it as **Whole recording** or a chosen range. Flag / protect aren't offered for recordings (they aren't alerts). All clips shows on its own: picking an alert filter switches back. Uses Blue Iris's `cliplist` (view all); items that are really alerts are skipped.

@@ -132,7 +132,7 @@ main{flex:1;overflow:hidden;position:relative}
 .tile.off img,.tile.off canvas.tlive{opacity:.35}
 .tile canvas.tlive{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .tile.live img{visibility:hidden}
-.gvvid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1}
+.gvvid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:1}   /* not opacity 0 or behind the page: Firefox stops decoding a video it thinks can't be seen */
 .sheet .szopt{justify-content:flex-start;gap:14px;text-align:left}
 .sheet .szopt svg{flex:none;color:var(--muted)}
 .sheet .szopt[aria-checked=true] svg{color:var(--accent)}
@@ -1042,7 +1042,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.0', build: '2026-12-05 23:20' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-dev', build: '2026-12-07 09:20' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -1070,7 +1070,7 @@ const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
   set(k,v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
 };
-const S = { session:'', cams:[], camMap:{}, groups:[], group: store.get('bis_group') || 'index', tab:'live', sys:'' };
+const S = { session:'', cams:[], camMap:{}, groups:[], group: store.get('bis_group') || 'index', tab:'live', sys:'', who:null, deniedRetry:'' };
 
 /* ======================= MD5 (for the Blue Iris login challenge) ======================= */
 function md5(str){
@@ -1117,6 +1117,16 @@ async function api(args, retry = true){
     r = await res.json();
   }catch(e){ netState(false); throw new Error("Can't reach Blue Iris"); }
   netState(true);
+  // "Access denied": this session's Blue Iris user may not be the one saved in Sightline (see sessionWho). Sign in
+  // with the saved login once per session and ask again; a real lack of permission then just fails as before.
+  if(args.cmd !== 'login' && r.result !== 'success' && retry && isDenied(r) && S.deniedRetry !== S.session &&
+     staySignedIn() && hasSavedLogin()){
+    S.deniedRetry = S.session;
+    diagNote(`${args.cmd}: Access denied for ${whoText()}; signing in with the saved login`);
+    const st = await reauth();
+    if(st === 'ok'){ S.deniedRetry = S.session; return api(args, false); }
+    return r;
+  }
   if(args.cmd !== 'login' && r.result !== 'success' && retry && isSessionFail(r)){
     const st = await reauth();
     if(st === 'ok') return api(args, false);
@@ -1133,6 +1143,7 @@ function netState(ok){
   if(!netDownSince) netDownSince = Date.now();
   if(!$('#app').hidden) $('#netBanner').hidden = false;
 }
+const isDenied = r => /access denied/i.test((r && r.data && r.data.reason) || '');
 function isSessionFail(r){
   const reason = (r && r.data && r.data.reason) || '';
   return /session/i.test(reason) || reason === 'missing response';
@@ -1174,8 +1185,18 @@ function reauth(){
   reauthPending.finally(() => { setTimeout(() => { reauthPending = null; }, 0); });
   return reauthPending;
 }
-function setSession(r){
+/* Who Blue Iris says a session belongs to, from its login answer: user, admin, clips (allowed alerts and clips),
+   lan (6.0.1.1+). A session Blue Iris built into the page can belong to a different user than the saved login, for
+   example behind a reverse proxy when Blue Iris only asks for a login from outside the LAN. */
+function sessionWho(r, from){
+  const d = (r && r.data) || {};
+  return { user: d.user || '', admin: d.admin === undefined ? null : !!d.admin, clips: d.clips === undefined ? null : !!d.clips,
+           lan: d.lan === undefined ? null : !!d.lan, from };
+}
+const whoText = () => { const w = S.who; return w ? `user "${w.user || 'unnamed'}"` : 'this session'; };
+function setSession(r, from = 'sign-in'){
   S.session = r.session || S.session;
+  S.who = sessionWho(r, from);
   store.set('bis_session', S.session);
   try{ document.cookie = 'session=' + S.session + '; path=/; SameSite=Lax'; }catch(e){}
   const name = r.data && r.data['system name'];
@@ -1192,9 +1213,19 @@ async function boot(){
   if(isInjected(INJECTED_SESSION)) candidates.push(INJECTED_SESSION);
   const saved = store.get('bis_session'); if(saved) candidates.push(saved);
   try{
+    let fallback = null;
     for(const s of candidates){
       const r = await checkSession(s);
-      if(r){ S.session = s; setSession(r); return start(); }
+      if(!r) continue;
+      const from = s === saved ? 'saved session' : 'page';
+      // Not allowed alerts and clips, and there's a saved login (which may be a different user): try that first
+      if(r.data && r.data.clips === false && staySignedIn() && hasSavedLogin()){ if(!fallback) fallback = { s, r, from }; continue; }
+      S.session = s; setSession(r, from); return start();
+    }
+    if(fallback){
+      const st = await reauth();
+      if(st === 'ok') return start();
+      S.session = fallback.s; setSession(fallback.r, fallback.from); return start();
     }
   }catch(e){ return showOffline(); }            // couldn't reach Blue Iris at all: wait and retry, don't ask to log in
   const st = await reauth();
@@ -1613,7 +1644,7 @@ $('#aboutBtn').addEventListener('click', () => {
     ['Blue Iris server', S.sys || 'Unknown'],
     ['Blue Iris version', S.biVersion || 'Not reported'],
     ['Cameras', String(S.cams.length)],
-    ['Signed in as', store.get('bis_u') || 'This session'],
+    ['Signed in as', (S.who && S.who.user) || store.get('bis_u') || 'This session'],
     ['Stay signed in', staySignedIn() && hasSavedLogin() ? 'On' : 'Off']
   ];
   $('#aboutRows').innerHTML = rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
@@ -1625,6 +1656,7 @@ function diagText(){
   const lines = [
     `Sightline ${APP.version}` + (/[-+]/.test(APP.version) ? ` (built ${APP.build})` : '') + ` \u00b7 Blue Iris ${S.biVersion || 'not reported'}`,
     `Browser: ${navigator.userAgent}`,
+    `Session: ${S.who ? `user ${S.who.user || 'not reported'} \u00b7 admin ${S.who.admin === null ? '?' : yn(S.who.admin)} \u00b7 alerts and clips ${S.who.clips === null ? '?' : yn(S.who.clips)}${S.who.lan === null ? '' : ' \u00b7 LAN ' + yn(S.who.lan)} \u00b7 from ${S.who.from}` : 'unknown'}${store.get('bis_u') && S.who && S.who.user && S.who.user !== store.get('bis_u') ? ` \u00b7 saved login is ${store.get('bis_u')}` : ''}`,
     `Screen: ${innerWidth}x${innerHeight} @${devicePixelRatio || 1}x \u00b7 touch ${yn(navigator.maxTouchPoints > 0)} \u00b7 home-screen app ${yn(matchMedia('(display-mode: standalone)').matches)} \u00b7 ${location.protocol.replace(':', '')}`,
     `Video support: H.264 ${yn(mse('video/mp4; codecs="avc1.42E01E"'))} \u00b7 H.265 ${yn(mse('video/mp4; codecs="hvc1.1.6.L93.B0"'))} \u00b7 streaming ${yn(VS_OK)}`,
     `Cameras: ${st.total ?? '?'} in Blue Iris \u00b7 ${st.shown ?? '?'} shown \u00b7 ${st.hidden ?? 0} hidden \u00b7 ${st.disabled ?? 0} disabled \u00b7 ${st.noWeb ?? 0} web access off \u00b7 ${st.offline ?? 0} offline`,
@@ -2057,11 +2089,19 @@ function pumpTile(t){
   im.alt = '';
   const done = ok => {
     t.busy = false;
-    if(ok){ t.fails = 0; const old = t.el.querySelector('img'); old.replaceWith(im); t.el.classList.remove('off'); if(MB.on) tileDetect(t, im, im.naturalWidth, im.naturalHeight, 's'); }
+    if(ok){
+      t.fails = 0;
+      // New picture on top of the old one, which goes once the new one has been painted. A straight swap left the tile
+      // empty for a frame in Firefox (it can finish decoding an image only after it is on the page): a flash every refresh.
+      const old = t.el.querySelector('img');
+      old.after(im);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(old.parentNode) old.remove(); }));
+      t.el.classList.remove('off'); if(MB.on) tileDetect(t, im, im.naturalWidth, im.naturalHeight, 's');
+    }
     else if(++t.fails > 1) t.el.classList.add('off');
     t.timer = setTimeout(() => { t.timer = null; pumpTile(t); }, ok ? tileRefreshMs() : 5000);
   };
-  im.onload = () => done(true);
+  im.onload = () => { if(im.decode) im.decode().then(() => done(true), () => done(true)); else done(true); };   // decoded before it is shown
   im.onerror = () => done(false);
   im.src = `image/${camEnc(t.cam)}?w=${w}&q=55&${sq()}&t=${Date.now()}`;
 }
@@ -2092,6 +2132,30 @@ function gvSync(){
   if(g){ GV.key = key; gvStart(g); }
 }
 setInterval(gvSync, 1000);
+/* Firefox (seen on Android) can stop handing the grid video's frames to the tiles, or hand over empty ones: tiles
+   went black while the stream kept running. If the tiles stop being drawn, or every tile on screen is pure black or
+   empty for several checks in a row, use snapshots instead: from then on in this browser session if it was blank. */
+const gvProbe = document.createElement('canvas'); gvProbe.width = 16; gvProbe.height = 9;
+const gvProbeCtx = gvProbe.getContext('2d', { willReadFrequently: true });
+function gvBlank(){
+  let seen = 0;
+  for(const t of tiles.values()){
+    if(!t.live || t.ownOn || !t.visible || !t.lc || !t.lc.width || t.el.classList.contains('off')) continue;
+    seen++;
+    gvProbeCtx.clearRect(0, 0, 16, 9);
+    try{ gvProbeCtx.drawImage(t.lc, 0, 0, 16, 9); }catch(e){ return false; }
+    const d = gvProbeCtx.getImageData(0, 0, 16, 9).data;
+    for(let i = 0; i < d.length; i += 4) if(d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 6) return false;
+  }
+  return seen > 0;
+}
+setInterval(() => {
+  if(!GV.started || !GV.vid || document.visibilityState !== 'visible') { GV.blankN = 0; return; }
+  const gen = GV.gen;
+  if(performance.now() - GV.drawnAt > 6000){ gvFail(gen, 'picture stopped updating'); return; }
+  GV.blankN = gvBlank() ? (GV.blankN || 0) + 1 : 0;
+  if(GV.blankN >= 3){ GV.blankN = 0; gvFail(gen, 'tiles came out blank in this browser', true); }
+}, 2000);
 function gvStop(){
   GV.gen++; GV.key = ''; clearTimeout(GV.watch);
   if(GV.ctrl){ try{ GV.ctrl.abort(); }catch(e){} GV.ctrl = null; }
@@ -2179,6 +2243,7 @@ function gvDraw(){
   const v = GV.vid, g = GV.layout;
   if(!v || !g || !GV.fed || !v.videoWidth || v.readyState < 2) return;   // only pictures from this group's own stream
   if(!GV.started){ GV.started = true; GV.fails = 0; clearTimeout(GV.watch); }
+  GV.drawnAt = performance.now();
   const kx = v.videoWidth / g.w, ky = v.videoHeight / g.h, dpr = Math.min(2, devicePixelRatio || 1), now = performance.now();
   const detect = MB.on && now - GV.lastDet > 600; if(detect) GV.lastDet = now;
   g.cams.forEach((id, j) => {
@@ -2983,7 +3048,8 @@ async function loadAlerts(reset){
       const r = clips ? await api({cmd:'cliplist', camera:A.cam, startdate:start, enddate:A.end, view:'all'})
         : await alertQuery({cmd:'alertlist', camera:A.cam, startdate:start, enddate:A.end, view:A.view}, () => gen !== A.gen);
       if(gen !== A.gen) return;
-      if(r.result !== 'success') throw new Error((clips ? 'Could not load recordings: ' : 'Could not load alerts: ') + ((r.data && r.data.reason) || 'Blue Iris gave no reason'));
+      if(r.result !== 'success') throw new Error((clips ? 'Could not load recordings: ' : 'Could not load alerts: ') +
+        (isDenied(r) ? `Blue Iris denied access for ${whoText()}. Check that this Blue Iris user may view clips and alerts.` : ((r.data && r.data.reason) || 'Blue Iris gave no reason')));
       let raw = (r.data || []).filter(x => x && x.path && !A.seen.has(x.path));
       if(clips) raw = raw.filter(x => !x.clip && /\.bvr$/i.test(x.path)).map(clipItem);   // recording files (alert items carry a clip field)
       raw.sort((a,b) => b.date - a.date);
