@@ -131,7 +131,8 @@ main{flex:1;overflow:hidden;position:relative}
 .tile.off .dot{background:var(--faint)}
 .tile.off img,.tile.off canvas.tlive{opacity:.35}
 .tile canvas.tlive{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.tile.live img{visibility:hidden}
+.tile.liveok img{visibility:hidden}
+.tile.live:not(.liveok) canvas.tlive{visibility:hidden}   /* snapshots stay until the live picture is confirmed */
 .gvvid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:1}   /* not opacity 0 or behind the page: Firefox stops decoding a video it thinks can't be seen */
 .sheet .szopt{justify-content:flex-start;gap:14px;text-align:left}
 .sheet .szopt svg{flex:none;color:var(--muted)}
@@ -1042,7 +1043,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-dev', build: '2026-12-07 09:20' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.17.1-dev', build: '2026-12-07 09:40' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -1651,7 +1652,7 @@ $('#aboutBtn').addEventListener('click', () => {
   $('#aboutSheet').hidden = false;
 });
 function diagText(){
-  const st = S.camStats || {}, mse = t => { try{ return !!(window.MediaSource && MediaSource.isTypeSupported(t)); }catch(e){ return false; } };
+  const st = S.camStats || {}, mse = t => { try{ return !!(MSE_API && MSE_API.isTypeSupported(t)); }catch(e){ return false; } };
   const yn = b => b ? 'yes' : 'no', g = gvGroup();
   const lines = [
     `Sightline ${APP.version}` + (/[-+]/.test(APP.version) ? ` (built ${APP.build})` : '') + ` \u00b7 Blue Iris ${S.biVersion || 'not reported'}`,
@@ -1979,7 +1980,7 @@ $('#hlBtn').addEventListener('click', () => {
   LV.hl = !LV.hl; store.set('bis_hl', LV.hl ? '1' : '0'); applyLiveOpts();
   if(LV.hl){ refreshStatus(); pollRecentAlerts(); }
 });
-$('#tvBtn').addEventListener('click', () => { GV.on = !GV.on; GV.retryAt = 0; GV.fails = 0; store.set('bis_tiles', GV.on ? 'live' : 'snap'); applyLiveOpts(); gvSync(); });
+$('#tvBtn').addEventListener('click', () => { GV.on = !GV.on; GV.retryAt = 0; GV.fails = 0; store.set('bis_gvblank', null); store.set('bis_tiles', GV.on ? 'live' : 'snap'); applyLiveOpts(); gvSync(); });
 $('#hidBtn').addEventListener('click', async () => {
   LV.hidden = !LV.hidden; store.set('bis_showhidden', LV.hidden ? '1' : '0'); applyLiveOpts();
   await loadCams();
@@ -2082,7 +2083,7 @@ $('#resetOrderBtn').addEventListener('click', () => {
 
 const canRefreshTiles = () => S.tab === 'live' && !V.open && document.visibilityState === 'visible';
 function pumpTile(t){
-  if(t.busy || t.timer || t.live || t.ownOn || !t.visible || !canRefreshTiles()) return;
+  if(t.busy || t.timer || (t.live && t.liveOk) || t.ownOn || !t.visible || !canRefreshTiles()) return;
   t.busy = true;
   const w = Math.min(1280, Math.round(t.el.clientWidth * Math.min(2, devicePixelRatio || 1)) || 320);
   const im = new Image();
@@ -2132,20 +2133,29 @@ function gvSync(){
   if(g){ GV.key = key; gvStart(g); }
 }
 setInterval(gvSync, 1000);
+// Seen blank before in this exact browser version: snapshots straight away (a browser update tries live video again,
+// and so does switching "Live video in camera tiles" off and on)
+if(store.get('bis_gvblank') === navigator.userAgent) GV.retryAt = Infinity;
 /* Firefox (seen on Android) can stop handing the grid video's frames to the tiles, or hand over empty ones: tiles
    went black while the stream kept running. If the tiles stop being drawn, or every tile on screen is pure black or
    empty for several checks in a row, use snapshots instead: from then on in this browser session if it was blank. */
 const gvProbe = document.createElement('canvas'); gvProbe.width = 16; gvProbe.height = 9;
 const gvProbeCtx = gvProbe.getContext('2d', { willReadFrequently: true });
+// Pure black or empty (a real camera picture, even at night, has noise or Blue Iris's overlay text)
+function tileBlank(c){
+  if(!c || !c.width) return true;
+  gvProbeCtx.clearRect(0, 0, 16, 9);
+  try{ gvProbeCtx.drawImage(c, 0, 0, 16, 9); }catch(e){ return false; }
+  const d = gvProbeCtx.getImageData(0, 0, 16, 9).data;
+  for(let i = 0; i < d.length; i += 4) if(d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 6) return false;
+  return true;
+}
 function gvBlank(){
   let seen = 0;
   for(const t of tiles.values()){
     if(!t.live || t.ownOn || !t.visible || !t.lc || !t.lc.width || t.el.classList.contains('off')) continue;
     seen++;
-    gvProbeCtx.clearRect(0, 0, 16, 9);
-    try{ gvProbeCtx.drawImage(t.lc, 0, 0, 16, 9); }catch(e){ return false; }
-    const d = gvProbeCtx.getImageData(0, 0, 16, 9).data;
-    for(let i = 0; i < d.length; i += 4) if(d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 6) return false;
+    if(t.liveOk || !tileBlank(t.lc)) return false;
   }
   return seen > 0;
 }
@@ -2154,7 +2164,7 @@ setInterval(() => {
   const gen = GV.gen;
   if(performance.now() - GV.drawnAt > 6000){ gvFail(gen, 'picture stopped updating'); return; }
   GV.blankN = gvBlank() ? (GV.blankN || 0) + 1 : 0;
-  if(GV.blankN >= 3){ GV.blankN = 0; gvFail(gen, 'tiles came out blank in this browser', true); }
+  if(GV.blankN >= 3){ GV.blankN = 0; store.set('bis_gvblank', navigator.userAgent); gvFail(gen, 'tiles came out blank in this browser', true); }
 }, 2000);
 function gvStop(){
   GV.gen++; GV.key = ''; clearTimeout(GV.watch);
@@ -2165,7 +2175,7 @@ function gvStop(){
   if(GV.vid){ const v = GV.vid; GV.vid = null; try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.remove(); }
   GV.layout = null;
   let back = false;
-  tiles.forEach(t => { if(t.live){ t.live = false; back = true; t.el.classList.remove('live'); if(t.lc){ t.lc.remove(); t.lc = null; } } });
+  tiles.forEach(t => { if(t.live){ t.live = false; t.liveOk = false; back = true; t.el.classList.remove('live', 'liveok'); if(t.lc){ t.lc.remove(); t.lc = null; } } });
   if(back) pumpAllTiles();
 }
 function gvFail(gen, why, permanent){
@@ -2250,7 +2260,7 @@ function gvDraw(){
     const t = tiles.get(id), r = g.rects[j];
     if(!t || !t.visible || !r) return;
     if(!t.live){
-      t.live = true; clearTimeout(t.timer); t.timer = null;
+      t.live = true; t.liveOk = false; t.okAt = 0;   // snapshots keep coming until the live picture is confirmed (gvConfirm)
       t.lc = document.createElement('canvas'); t.lc.className = 'tlive';
       t.el.insertBefore(t.lc, t.el.querySelector('canvas.tbox')); t.el.classList.add('live');
     }
@@ -2269,8 +2279,16 @@ function gvDraw(){
       const sc = Math.min(cw / sw, ch / sh), dw = sw * sc, dh = sh * sc;
       ctx.clearRect(0, 0, cw, ch); ctx.drawImage(v, sx, sy, sw, sh, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
     }
+    if(!t.liveOk && now - t.okAt > 250){ t.okAt = now; gvConfirm(t); }
     if(detect) tileDetect(t, cnv, cw, ch, 'g' + GV.gen);
   });
+}
+// A tile switches from snapshots to its live picture once that picture isn't blank (Firefox on Android draws the
+// group video as empty frames: those tiles just keep their snapshots, with no black gap, until the check gives up)
+function gvConfirm(t){
+  if(tileBlank(t.lc)) return;
+  t.liveOk = true; t.el.classList.add('liveok');
+  clearTimeout(t.timer); t.timer = null;
 }
 /* ---- big tiles get their own stream ----
    The grid's live video is one stream of the whole group, cut up per tile; a tile shown at 2x would just be that
@@ -2307,7 +2325,7 @@ function ownStop(id){
   if(p.jm){ try{ p.jm.destroy(); }catch(e){} }
   try{ p.vid.pause(); p.vid.removeAttribute('src'); p.vid.load(); }catch(e){} p.vid.remove();
   p.t.ownOn = false; p.t.el.classList.remove('own');
-  if(!p.t.live) pumpTile(p.t);
+  if(!(p.t.live && p.t.liveOk)) pumpTile(p.t);
 }
 function ownFail(p, why){
   if(p.dead) return;
@@ -4159,7 +4177,9 @@ function seek(pos){
        type 1 audio: INT32 size(BE) | mu-law samples
        type 2 status: BYTE size | (size-6) bytes
        type 4      : end of stream */
-const VS_OK = !!(window.MediaSource && window.JMuxer && window.ReadableStream && window.fetch && window.AbortController);
+// iPhone Safari (iOS 17.1+) has only ManagedMediaSource, which the bundled JMuxer uses when MediaSource is missing
+const MSE_API = window.MediaSource || window.ManagedMediaSource || null;
+const VS_OK = !!(MSE_API && window.JMuxer && window.ReadableStream && window.fetch && window.AbortController);
 const OPAQUE = 'sv' + Math.random().toString(36).slice(2, 10);
 const VS = { ctrl:null, jm:null, gen:0, kind:'', speed:1, started:false, last:null, frames:[], fedMs:0, t0:0,
   gotKey:false, codec:'H264', aud:null, wrap:0, lastRaw:-1, failed:{}, retry:0 };
