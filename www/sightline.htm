@@ -91,8 +91,8 @@ main{flex:1;overflow:hidden;position:relative}
 .camwarn .iconbtn{width:32px;height:32px;color:var(--muted);flex:none}
 .tile .tlabel{position:absolute;top:7px;left:7px;z-index:4;padding:3px 8px;border-radius:7px;background:rgba(0,0,0,.7)}
 .tile .tlabel .tag{font-size:12px}
-#tileMotionBtn{margin-left:0}
-#tileMotionBtn[aria-pressed=true]{background:rgba(76,194,255,.14);border-color:var(--accent);color:var(--accent)}
+#tileMotionBtn,#tileAmxBtn{margin-left:0}
+#tileMotionBtn[aria-pressed=true],#tileAmxBtn[aria-pressed=true]{background:rgba(76,194,255,.14);border-color:var(--accent);color:var(--accent)}
 .tile.placeholder{opacity:.25;outline:2px dashed var(--muted);outline-offset:-2px}
 .tile.ghost{position:fixed;z-index:50;margin:0;pointer-events:none;transform:scale(1.04);box-shadow:0 14px 40px rgba(0,0,0,.6);transition:transform .12s;outline:2px solid var(--accent)}
 .grid.dragging .tile:not(.ghost){transition:transform .18s ease}
@@ -215,6 +215,11 @@ main{flex:1;overflow:hidden;position:relative}
 .pophead{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px}
 .pophead b{min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pophead .num{color:var(--muted);font-size:13px;margin-right:auto;flex:none}
+.popamx{min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* auto maximize's pop-up: bigger, in the middle of the screen, no countdown */
+.popbox.big{top:calc(50% + 24px);width:min(64vw, calc((100vh - 210px) * 16 / 9));transform:translate(-50%,-50%);animation:popinbig .18s ease-out}
+@keyframes popinbig{from{opacity:0;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.popbox.big .popbar{display:none}
 .popopen{height:32px;padding:0 14px;border-radius:16px;background:var(--surface2);color:var(--text);font-weight:700;font-size:13px}
 .popframe{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
 .popframe img,.popframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -318,6 +323,12 @@ main{flex:1;overflow:hidden;position:relative}
 .zbadge{position:absolute;top:10px;right:10px;z-index:3;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:16px;
   background:rgba(0,0,0,.62);color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .zbadge span{color:var(--accent);font-weight:700}
+.amxbar{position:absolute;top:10px;left:10px;z-index:3;display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px);height:34px;padding:0 4px 0 12px;border-radius:17px;
+  background:rgba(0,0,0,.62);color:#fff;font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.amxbar .amxs{color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amxbar button{flex:none;height:26px;padding:0 11px;border-radius:13px;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.amxbar button:hover{background:rgba(255,255,255,.26)}
+.setrow .lbl.amxh{margin-top:16px}
 .fsbtn .fs-off{display:none}
 body.isfs .fsbtn .fs-on{display:none}
 body.isfs .fsbtn .fs-off{display:block}
@@ -475,6 +486,8 @@ body.isfs #viewer.hideui{cursor:none}
   #viewer .vtop,#viewer .vctl{transition:opacity .2s}
   #viewer .zbadge{top:calc(62px + var(--safe-t))}
   #viewer.hideui .zbadge{top:calc(10px + var(--safe-t))}
+  #viewer .amxbar{top:calc(62px + var(--safe-t))}
+  #viewer.hideui .amxbar{top:calc(10px + var(--safe-t))}
 }
 /* fullscreen: same floating controls on any screen */
   body.isfs #viewer .stage{position:absolute;inset:0}
@@ -490,6 +503,8 @@ body.isfs #viewer.hideui{cursor:none}
   body.isfs #viewer .vtop,body.isfs #viewer .vctl{transition:opacity .2s}
   body.isfs #viewer .zbadge{top:calc(62px + var(--safe-t))}
   body.isfs #viewer.hideui .zbadge{top:calc(10px + var(--safe-t))}
+  body.isfs #viewer .amxbar{top:calc(62px + var(--safe-t))}
+  body.isfs #viewer.hideui .amxbar{top:calc(10px + var(--safe-t))}
 /* phones keep the original two-row controls: spans, speed and LIVE on top, play controls below */
 @media (max-width:640px){
   .vctl{padding:10px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l))}
@@ -536,6 +551,10 @@ body.isfs #viewer.hideui{cursor:none}
 .sheet.wide{max-width:760px}
 .sheethead{display:flex;align-items:center;justify-content:space-between;padding-right:6px}
 .sheet .sheethead .iconbtn{width:40px;padding:0;justify-content:center;color:var(--muted)}
+.sheethead h3{flex:1;min-width:0}
+/* back to the page this one was opened from (Settings, or Server status / Auto maximize options) */
+.sheet .sheethead .sheetback{flex:none;width:34px;height:34px;margin:4px -10px 0 4px;border-radius:17px;color:var(--text)}
+.sheet .sheethead .sheetback:hover{background:var(--surface2)}
 .live-dot{width:8px;height:8px;border-radius:50%;background:#63c35b;margin:6px 10px 0 0;box-shadow:0 0 0 0 rgba(99,195,91,.6);animation:livepulse 2s infinite}
 .live-dot.off{background:var(--faint);animation:none}
 @keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(99,195,91,.55)}70%{box-shadow:0 0 0 7px rgba(99,195,91,0)}100%{box-shadow:0 0 0 0 rgba(99,195,91,0)}}
@@ -621,6 +640,7 @@ body.isfs #viewer.hideui{cursor:none}
         <div id="groupChips" style="display:flex;gap:6px"></div>
         <button class="sizebtn" id="sizeBtn" aria-label="Tile size"></button>
         <button class="sizebtn" id="tileMotionBtn" aria-pressed="false" aria-label="Motion boxes on tiles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="9" y="9" width="6" height="6" rx="1" stroke-dasharray="2 2"/></svg>Motion</button>
+        <button class="sizebtn" id="tileAmxBtn" aria-pressed="false" title="Auto maximize: open a camera full size while it sees something (choose what in Settings)" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 9h3v3M10 15H7v-3"/></svg>Auto maximize</button>
       </div>
       <div class="camwarn" id="camWarn" hidden role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/></svg><span id="camWarnTxt"></span><button type="button" class="iconbtn" id="camWarnX" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div id="grid" class="grid"></div>
@@ -661,6 +681,8 @@ body.isfs #viewer.hideui{cursor:none}
 <div id="popBox" class="popbox" hidden role="dialog" aria-label="Detection">
   <div class="pophead">
     <span class="tag" id="popTag"></span><b id="popCam"></b><span class="num" id="popTime"></span>
+    <span class="popamx" id="popAmx" hidden></span>
+    <button type="button" id="popKeep" class="popopen" hidden>Keep open</button>
     <button type="button" id="popOpen" class="popopen">Open</button>
     <button type="button" class="iconbtn" id="popClose" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
@@ -709,6 +731,7 @@ body.isfs #viewer.hideui{cursor:none}
       </div>
       <button class="ptzpbtn" id="ptzPresetBtn" hidden>Presets <small id="ptzPresetCount"></small></button>
     </div>
+    <div class="amxbar" id="amxBar" hidden><span class="tag" id="amxTag"></span><span class="amxs" id="amxTxt"></span><button type="button" id="amxKeep">Keep open</button></div>
     <button class="zbadge num" id="zoomBadge" hidden aria-label="Reset zoom"><b id="zoomPct">1.0&#215;</b><span>Reset</span></button>
   </div>
   <div class="vctl">
@@ -893,13 +916,13 @@ body.isfs #viewer.hideui{cursor:none}
     <button id="tlBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">AI labels on cameras<small>Show what the AI saw on the tile, e.g. &#8220;Dog 82%&#8221;</small></span><span class="tog"></span></button>
     <button id="tvBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Live video in camera tiles<small>Off shows snapshots every 1.5 seconds instead, which uses less data</small></span><span class="tog"></span></button>
     <div class="setrow" id="popRow"><span class="lbl">Pop up cameras on detection<small id="popSub"></small></span><div class="dlchips" id="popModes"></div></div>
+    <button id="amxBtn" class="opt" hidden><span>Auto maximize options</span><span class="sub" id="amxCur">Off</span></button>
     <button id="hidBtn" class="tgl" role="switch" aria-checked="false"><span class="lbl">Show hidden cameras<small>Cameras marked Hidden in Blue Iris. Disabled cameras are never shown.</small></span><span class="tog"></span></button>
     <button id="resetOrderBtn">Reset layout for this view<span class="sub" style="margin-left:auto;color:var(--faint);font-size:13px">order and tile sizes</span></button>
     <div class="sect">Interface</div>
     <button id="groupsBtn" class="opt"><span>Groups on Live screen</span><span class="sub" id="groupsCur"></span></button>
     <button id="afBtn" class="opt"><span>Alert filters</span><span class="sub" id="afCur"></span></button>
     <button id="sensBtn" class="opt"><span>Motion box sensitivity</span><span class="sub" id="sensCur">Medium</span></button>
-    <button id="pipTgl" class="tgl" role="switch" aria-checked="true"><span class="lbl">Picture-in-picture button<small>In the player: keep watching a camera in a small window while you use other apps or tabs.</small></span><span class="tog"></span></button>
     <div class="setrow" id="aszRow" hidden><span class="lbl">Alert size<small id="aszSub"></small></span><div class="dlchips" id="aszModes"></div></div>
     <div class="setrow" id="apvRow" hidden><span class="lbl">Alert preview panel<small id="apvSub"></small></span><div class="dlchips" id="apvModes"></div></div>
     <button id="legendBtn">Color legend</button>
@@ -1035,10 +1058,20 @@ body.isfs #viewer.hideui{cursor:none}
   </div>
 </div>
 
+<div id="amxSheet" class="sheetbg" hidden>
+  <div class="sheet scroll">
+    <h3>Auto maximize options</h3>
+    <div class="meta">On a computer, while the Live grid is showing: a camera in the group on screen that sees what you choose opens large, and the grid comes back when it&#8217;s over. Turn it on and off here or with the Auto maximize button on the Live screen.</div>
+    <button id="amxTgl" class="tgl" role="switch" aria-checked="false"><span class="lbl">Auto maximize<small id="amxTglSub">Off</small></span><span class="tog"></span></button>
+    <div class="setrow" id="amxRow"><span class="lbl">Maximize for<small id="amxSub"></small></span><div class="dlchips" id="amxModes"></div><span class="lbl amxh">Stay on a camera at least<small>Another busy camera takes over only after this, and only once the one on screen is quiet.</small></span><div class="dlchips" id="amxHold"></div><span class="lbl amxh">Show it as<small id="amxStyleSub"></small></span><div class="dlchips" id="amxStyle"></div></div>
+    <div class="btnrow"><button class="primary" id="amxDone">Done</button></div>
+  </div>
+</div>
+
 <div id="popSheet" class="sheetbg" hidden>
   <div class="sheet scroll">
-    <h3>Pop up for these labels</h3>
-    <div class="meta">A camera pops up when an alert has any label switched on here, as well as People, Vehicles or Animals if they&#8217;re on. Labels match the AI label Blue Iris saved with each alert; capitalization and plurals don&#8217;t matter.</div>
+    <h3 id="popLblTitle">Pop up for these labels</h3>
+    <div class="meta" id="popLblMeta">A camera pops up when an alert has any label switched on here, as well as People, Vehicles or Animals if they&#8217;re on. Labels match the AI label Blue Iris saved with each alert; capitalization and plurals don&#8217;t matter.</div>
     <div id="popLblList"></div>
     <form class="afadd" id="popAdd" autocomplete="off"><input id="popInput" placeholder="Add a label, e.g. ups" maxlength="30" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button>Add</button></form>
     <div class="afnote" id="popNote"></div>
@@ -1051,7 +1084,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.17.1-beta.4', build: '2026-12-07 15:30' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.18.0-dev', build: '2026-12-14 10:01' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -1399,7 +1432,7 @@ function setCols(v){ let m = {}; try{ m = JSON.parse(store.get('bis_cols') || '{
 const SIZE_ICON = n => {
   const r = n === 1 ? '<rect x="3" y="5" width="18" height="14" rx="2"/>'
     : n === 2 ? '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>'
-    : '<rect x="2.5" y="4" width="5" height="5" rx="1"/><rect x="9.5" y="4" width="5" height="5" rx="1"/><rect x="16.5" y="4" width="5" height="5" rx="1"/><rect x="2.5" y="11" width="5" height="5" rx="1"/><rect x="9.5" y="11" width="5" height="5" rx="1"/><rect x="16.5" y="11" width="5" height="5" rx="1"/>';
+    : '<rect x="2.5" y="6" width="5" height="5" rx="1"/><rect x="9.5" y="6" width="5" height="5" rx="1"/><rect x="16.5" y="6" width="5" height="5" rx="1"/><rect x="2.5" y="13" width="5" height="5" rx="1"/><rect x="9.5" y="13" width="5" height="5" rx="1"/><rect x="16.5" y="13" width="5" height="5" rx="1"/>';
   return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${r}</svg>`;
 };
 function updateSizeBtn(){
@@ -1687,7 +1720,7 @@ function diagText(){
     `Live tiles: ${GV.on ? (GV.started ? 'live video (playing)' : GV.retryAt === Infinity ? 'snapshots (this browser can\u2019t play the live video)' : GV.retryAt > Date.now() ? 'live video (waiting to retry; snapshots now)' : 'live video (not playing)') : 'snapshots'}`,
     `Timeline (rewind): ${TL.ok === true ? 'yes' : TL.ok === false ? 'no \u00b7 ' + TL.why : 'not checked yet'}${CL.failed ? ' \u00b7 clip list refused too: ' + CL.why : clipMode() ? ' \u00b7 rewinding from recording files' + (CL.force ? ' (forced for testing)' : '') : ''}`,
     `Alert recordings seen: ${Object.entries(DIAG.rec).map(([k, n]) => `${k} ${n}`).join(', ') || 'none loaded yet'}`,
-    `Settings: quality ${S.quality} \u00b7 highlights ${yn(LV.hl)} \u00b7 AI labels ${yn(LV.labels)} \u00b7 show hidden ${yn(LV.hidden)} \u00b7 motion boxes ${yn(MB.on)} (sensitivity ${MB.sens}) \u00b7 stay signed in ${yn(staySignedIn())}`,
+    `Settings: quality ${S.quality} \u00b7 highlights ${yn(LV.hl)} \u00b7 AI labels ${yn(LV.labels)} \u00b7 show hidden ${yn(LV.hidden)} \u00b7 motion boxes ${yn(MB.on)} (sensitivity ${MB.sens}) \u00b7 auto maximize ${amxDiag()} \u00b7 stay signed in ${yn(staySignedIn())}`,
     `Recent errors:${DIAG.errs.length ? '' : ' none'}`,
     ...DIAG.errs.map(([t, m]) => `  ${new Date(t).toLocaleTimeString()} ${m}`)
   ];
@@ -2119,7 +2152,7 @@ function pumpTile(t){
       const old = t.el.querySelector('img');
       old.after(im);
       requestAnimationFrame(() => requestAnimationFrame(() => { if(old.parentNode) old.remove(); }));
-      t.el.classList.remove('off'); if(MB.on) tileDetect(t, im, im.naturalWidth, im.naturalHeight, 's');
+      t.el.classList.remove('off'); if(detOn()) tileDetect(t, im, im.naturalWidth, im.naturalHeight, 's');
     }
     else if(++t.fails > 1) t.el.classList.add('off');
     t.timer = setTimeout(() => { t.timer = null; pumpTile(t); }, ok ? tileRefreshMs() : 5000);
@@ -2277,7 +2310,7 @@ function gvDraw(){
   if(!GV.started){ GV.started = true; GV.fails = 0; clearTimeout(GV.watch); }
   GV.drawnAt = performance.now();
   const kx = v.videoWidth / g.w, ky = v.videoHeight / g.h, dpr = Math.min(2, devicePixelRatio || 1), now = performance.now();
-  const detect = MB.on && now - GV.lastDet > 600; if(detect) GV.lastDet = now;
+  const detect = detOn() && now - GV.lastDet > 600; if(detect) GV.lastDet = now;
   g.cams.forEach((id, j) => {
     const t = tiles.get(id), r = g.rects[j];
     if(!t || !t.visible || !r) return;
@@ -2393,7 +2426,7 @@ function ownFrame(p, data, raw){
 // motion boxes on a big tile's own video
 function ownDetect(p){
   if(p.dead) return;
-  if(MB.on && p.vid.videoWidth && performance.now() - p.detAt > 600){ p.detAt = performance.now(); tileDetect(p.t, p.vid, p.vid.videoWidth, p.vid.videoHeight, 'o' + p.id); }
+  if(detOn() && p.vid.videoWidth && performance.now() - p.detAt > 600){ p.detAt = performance.now(); tileDetect(p.t, p.vid, p.vid.videoWidth, p.vid.videoHeight, 'o' + p.id); }
   if(p.vid.requestVideoFrameCallback) p.vid.requestVideoFrameCallback(() => ownDetect(p)); else setTimeout(() => ownDetect(p), 200);
 }
 // Blue Iris's stream format: "blue" header, then blocks of video / audio / status
@@ -2451,6 +2484,7 @@ async function refreshStatus(){
   try{
     const r = await api({cmd:'camlist'});
     for(const c of (r.data || [])){
+      AMX.trig[c.optionValue] = !!(c.isTriggered || c.isAlerting);
       const t = tiles.get(c.optionValue); if(!t) continue;
       const cam = S.camMap[c.optionValue], online = c.isOnline !== false && !c.isNoSignal;
       if(cam){ cam.online = online; cam.why = c.isOnline === false ? 'offline' : c.isNoSignal ? 'no signal' : ''; }
@@ -2481,8 +2515,8 @@ function camWarnUpdate(){
 }
 $('#camWarnX').addEventListener('click', () => { CW.hide = $('#camWarn').dataset.key || ''; $('#camWarn').hidden = true; });
 // Blue Iris's own motion/trigger state, every 2 s while the grid is on screen
-setInterval(() => { if(canRefreshTiles() && (LV.hl || LV.labels)) refreshStatus(); }, 2000);
-setInterval(() => { if(canRefreshTiles() && !(LV.hl || LV.labels)) refreshStatus(); }, 10000);   // camera problems, when the faster check is off
+setInterval(() => { if((canRefreshTiles() && (LV.hl || LV.labels)) || ((canRefreshTiles() || amxOwns()) && amxObj())) refreshStatus(); }, 2000);
+setInterval(() => { if(canRefreshTiles() && !(LV.hl || LV.labels || amxObj())) refreshStatus(); }, 10000);   // camera problems, when the faster check is off
 // Latest AI label per camera (from alerts in the last ~2 minutes), every 4 s
 const TA = {};
 /* ---- pop up cameras on detection (opt-in): while the Live grid is on screen, a new AI or camera detection of the
@@ -2494,7 +2528,8 @@ const POP = { kinds: (() => {                 // which kinds pop up; empty = off
     return new Set((old[v] || v).split(',').filter(k => POP_KINDS.some(x => x[0] === k)));
   })(), labels: (() => { try{ const v = JSON.parse(store.get('bis_poplabels') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }catch(e){ return []; } })(),
   seen: new Set(),
-  cam: '', t: 0, left: 0, total: 20000, timer: 0, hover: false, p: null, imgT: 0 };
+  cam: '', t: 0, left: 0, total: 20000, timer: 0, hover: false, p: null, imgT: 0,
+  amx: false, keep: false };                    // amx: auto maximize's pop-up (no countdown); keep: kept open with Keep open
 const popOn = () => POP.kinds.size > 0 || POP.labels.length > 0;
 // What to show for an alert that should pop up, or null: People / Vehicles / Animals by type, or one of your own labels
 function popWants(it, tag){
@@ -2513,10 +2548,13 @@ function popConsider(it, tag0){
   if(Date.now() - t > 30000 || !tag || !canRefreshTiles()) return;   // only what's happening now
   if(!popOnGrid(it.camera)) return;                                  // only cameras in the group on screen
   if(!$('#popBox').hidden && t < POP.t) return;                     // the list is newest first: never let an older one replace a newer
+  if(!$('#popBox').hidden && (POP.amx || POP.keep)) return;          // auto maximize's pop-up, or one you kept open, stays
   popShow(it.camera, tag, t);
 }
-function popShow(cam, tag, t){
+function popShow(cam, tag, t, amx){
   const box = $('#popBox'), same = POP.cam === cam && !box.hidden;
+  POP.amx = !!amx; POP.keep = false; box.classList.toggle('big', POP.amx);
+  $('#popKeep').hidden = $('#popAmx').hidden = !POP.amx; box.setAttribute('aria-label', POP.amx ? 'Auto maximize' : 'Detection');
   $('#popTag').className = 'tag ' + tag.cls; $('#popTag').textContent = tag.text;
   $('#popCam').textContent = camName(cam); $('#popTime').textContent = fmtClock(new Date(t), true);
   box.style.setProperty('--pc', `var(--${tag.cls})`);
@@ -2533,7 +2571,7 @@ function popShow(cam, tag, t){
   clearInterval(POP.timer);
   POP.timer = setInterval(() => {
     if(!canRefreshTiles()){ popClose(); return; }
-    if(!POP.hover) POP.left -= 250;
+    if(!POP.hover && !POP.amx && !POP.keep) POP.left -= 250;
     $('#popBar').style.width = Math.max(0, POP.left / POP.total * 100) + '%';
     if(POP.left <= 0) popClose();
   }, 250);
@@ -2570,7 +2608,7 @@ function popStopVideo(){
 }
 function popClose(){
   clearInterval(POP.timer); clearInterval(POP.imgT); popStopVideo();
-  POP.cam = ''; $('#popBox').hidden = true; $('#popImg').removeAttribute('src');
+  POP.cam = ''; POP.amx = POP.keep = false; $('#popBox').hidden = true; $('#popBox').classList.remove('big'); $('#popImg').removeAttribute('src');
 }
 function popUi(){
   const nl = POP.labels.length;
@@ -2582,15 +2620,32 @@ function popUi(){
     : `A camera pops up when it sees ${names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0]}. Only for cameras in the group on screen, while the camera grid is showing.`;
 }
 function popSaveLabels(){ store.set('bis_poplabels', POP.labels.length ? JSON.stringify(POP.labels) : null); popUi(); popLblRender(); }
+// The label picker serves pop-ups and auto maximize: LBL.t says which one it is editing
+const LBL = { t: 'pop', back: '' };
+const lblCfg = () => LBL.t === 'amx' ? AMX : POP;
+function lblSave(){
+  if(LBL.t !== 'amx') return popSaveLabels();
+  if(AMX.labels.length) AMX.motion = false;
+  amxSave(); popLblRender();
+}
+function lblOpen(t){
+  LBL.t = t;
+  $('#popLblTitle').textContent = t === 'amx' ? 'Auto maximize for these labels' : 'Pop up for these labels';
+  $('#popLblMeta').textContent = (t === 'amx' ? 'A camera opens full size' : 'A camera pops up') + ' when an alert has any label switched on here, as well as People, Vehicles or Animals if they\u2019re on. Labels match the AI label Blue Iris saved with each alert; capitalization and plurals don\u2019t matter.';
+  LBL.back = t === 'amx' ? '#amxSheet' : '';
+  $('#sheet').hidden = true; $('#amxSheet').hidden = true; $('#popNote').textContent = ''; $('#popInput').value = '';
+  popLblRender(); $('#popSheet').hidden = false;
+  scanLabels().then(popLblRender, () => {}); popLblRender();
+}
 // The label picker: labels your cameras reported in the last 3 weeks (the same scan as Alert filters) plus your own
 function popLblRender(){
-  const rows = new Map(), scan = AFS.scan, add = l => { const k = normLabel(l); if(k && !rows.has(k)) rows.set(k, l); };
-  POP.labels.forEach(add);
+  const rows = new Map(), scan = AFS.scan, add = l => { const k = normLabel(l); if(k && !rows.has(k)) rows.set(k, l); }, cfg = lblCfg();
+  cfg.labels.forEach(add);
   if(scan) [...scan.entries()].sort((a, b) => b[1].n - a[1].n).forEach(([k, c]) => { if(!['person', 'vehicle', 'animal'].includes(k)) add(c.name); });
   let h = '';
   if(!rows.size) h = `<div class="meta">${AFS.scanning ? 'Looking at the last 3 weeks of alerts\u2026' : 'No other AI labels found in the last 3 weeks. Add one below.'}</div>`;
   for(const [k, l] of rows){
-    const c = scan && scan.get(k), on = POP.labels.some(x => normLabel(x) === k);
+    const c = scan && scan.get(k), on = cfg.labels.some(x => normLabel(x) === k);
     const sub = c ? `${c.n.toLocaleString()} alert${c.n === 1 ? '' : 's'} in the last 3 weeks` : (AFS.scanning ? 'Checking\u2026' : (scan ? 'Not seen in the last 3 weeks' : ''));
     h += afRow('pl:' + l, labelChip(l), sub, on, '').replace('data-af=', 'data-pl=');
   }
@@ -2600,12 +2655,7 @@ function popLblRender(){
 $('#popModes').addEventListener('click', e => {
   const b = e.target.closest('[data-pop]'); if(!b) return;
   const k = b.dataset.pop;
-  if(k === 'custom'){
-    $('#sheet').hidden = true; $('#popNote').textContent = ''; $('#popInput').value = '';
-    popLblRender(); $('#popSheet').hidden = false;
-    scanLabels().then(popLblRender, () => {}); popLblRender();
-    return;
-  }
+  if(k === 'custom'){ lblOpen('pop'); return; }
   if(k === 'off'){ POP.kinds.clear(); POP.labels = []; store.set('bis_poplabels', null); }
   else if(POP.kinds.has(k)) POP.kinds.delete(k); else POP.kinds.add(k);
   store.set('bis_popup', [...POP.kinds].join(',') || null); popUi();
@@ -2613,9 +2663,9 @@ $('#popModes').addEventListener('click', e => {
 });
 $('#popLblList').addEventListener('click', e => {
   const b = e.target.closest('[data-pl]'); if(!b) return;
-  const l = b.dataset.pl.slice(3), k = normLabel(l);
-  POP.labels = POP.labels.some(x => normLabel(x) === k) ? POP.labels.filter(x => normLabel(x) !== k) : [...POP.labels, l];
-  popSaveLabels();
+  const l = b.dataset.pl.slice(3), k = normLabel(l), cfg = lblCfg();
+  cfg.labels = cfg.labels.some(x => normLabel(x) === k) ? cfg.labels.filter(x => normLabel(x) !== k) : [...cfg.labels, l];
+  lblSave();
 });
 $('#popAdd').addEventListener('submit', e => {
   e.preventDefault();
@@ -2623,17 +2673,23 @@ $('#popAdd').addEventListener('submit', e => {
   if(!raw) return;
   if(!/^[a-z0-9][a-z0-9 _-]{0,29}$/.test(raw)){ $('#popNote').textContent = 'Use letters, numbers, spaces or dashes.'; return; }
   const k = normLabel(raw);
-  if(!POP.labels.some(x => normLabel(x) === k)) POP.labels = [...POP.labels, raw];
-  popSaveLabels();
+  const cfg = lblCfg();
+  if(!cfg.labels.some(x => normLabel(x) === k)) cfg.labels = [...cfg.labels, raw];
+  lblSave();
   const seen = AFS.scan && AFS.scan.get(k);
   $('#popNote').textContent = seen ? `Added. \u201c${labelChip(raw)}\u201d matched ${seen.n.toLocaleString()} alert${seen.n === 1 ? '' : 's'} in the last 3 weeks.`
     : AFS.scan ? `Added. Nothing labeled \u201c${raw}\u201d in the last 3 weeks yet. It has to match the label your AI model reports.` : 'Added.';
   $('#popInput').value = '';
 });
-$('#popSheet').addEventListener('click', e => { if(e.target.id === 'popSheet' || e.target.id === 'popDone') $('#popSheet').hidden = true; });
-$('#popClose').addEventListener('click', popClose);
-$('#popOpen').addEventListener('click', () => { const c = POP.cam; popClose(); if(c) openViewer(c); });
-$('#popFrame').addEventListener('click', () => { const c = POP.cam; popClose(); if(c) openViewer(c); });
+$('#popSheet').addEventListener('click', e => {
+  if(e.target.id !== 'popSheet' && e.target.id !== 'popDone') return;
+  $('#popSheet').hidden = true;
+  if(LBL.back){ amxUi(); $(LBL.back).hidden = false; LBL.back = ''; }   // back to Auto maximize options
+});
+$('#popClose').addEventListener('click', () => { amxPopUser(); popClose(); });
+$('#popOpen').addEventListener('click', () => { const c = POP.cam; amxPopUser(); popClose(); if(c) openViewer(c); });
+$('#popFrame').addEventListener('click', () => { const c = POP.cam; amxPopUser(); popClose(); if(c) openViewer(c); });
+$('#popKeep').addEventListener('click', () => { amxPin(); POP.keep = true; $('#popKeep').hidden = $('#popAmx').hidden = true; });
 $('#popBox').addEventListener('pointermove', e => { if(e.pointerType === 'mouse') POP.hover = true; });   // a real move, not a pop-up appearing under a resting mouse
 $('#popBox').addEventListener('pointerleave', () => { POP.hover = false; });
 setTimeout(popUi, 0);                            // after the label helpers further down are set up
@@ -2644,6 +2700,7 @@ async function pollRecentAlerts(){
     const r = await api({cmd:'alertlist', camera:'index', startdate: now - 120, enddate: now + 60, view:'alerts'});
     for(const it of (r.data || [])){
       if(!camShown(it.camera)) continue;
+      amxConsider(it);
       const tag = alertTags(it)[0];
       popConsider(it, tag && tag.cls !== 'motion' ? tag : null);
       if(!tag || tag.cls === 'motion') continue;
@@ -2653,7 +2710,7 @@ async function pollRecentAlerts(){
     tileLabels();
   }catch(e){}
 }
-setInterval(() => { if(canRefreshTiles() && (LV.hl || LV.labels || popOn())) pollRecentAlerts(); }, 4000);
+setInterval(() => { if((canRefreshTiles() && (LV.hl || LV.labels || popOn())) || ((canRefreshTiles() || amxOwns()) && amxObj())) pollRecentAlerts(); }, 4000);
 // Show what the AI saw on each tile while it's still happening (triggered, or confirmed in the last 45 s)
 function tileLabels(){
   const now = Date.now();
@@ -2693,7 +2750,7 @@ $('#refreshBtn').addEventListener('click', async () => {
 });
 $('#menuBtn').addEventListener('click', () => {
   $('#sheetMeta').textContent = (S.sys ? S.sys + ' \u00b7 ' : '') + S.cams.length + ' cameras';
-  applyLiveOpts(); updateGroupsUi(); updateAfUi();
+  applyLiveOpts(); updateGroupsUi(); updateAfUi(); amxUi();
   $('#aboutCur').textContent = 'v' + APP.version;
   $('#logoutBtn').textContent = limitedSession() ? `Sign in (now: ${(S.who && S.who.user) || 'Anonymous'}, no alerts)` : 'Sign out';
   $('#sheet').hidden = false;
@@ -3389,6 +3446,7 @@ function openViewer(cam, opts = {}){
 }
 function closeViewer(fromPop){
   if(!V.open) return;
+  amxViewerClosed();
   if(V.trim) trimEnd();
   if(pipActive()) document.exitPictureInPicture().catch(() => {});   // the stream stops with the player
   V.open = false; V.playing = false;
@@ -3455,6 +3513,47 @@ new MutationObserver(() => {
   if(added.length && removed.length){ if(st.sheet) history.replaceState({ sheet: added[0], viewer: st.viewer }, ''); else history.pushState({ sheet: added[0], viewer: V.open }, ''); }
   else if(added.length) added.forEach(id => history.pushState({ sheet: id, viewer: V.open }, ''));
   else if(removed.length && st.sheet){ SHEETS.skipPop++; history.back(); }
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+/* Pages opened from Settings get a back arrow to the page they came from (Settings itself, or e.g. Server status for
+   the System log, Auto maximize options for its labels). The arrow shows only when the page replaced another one. */
+const SUB = { pages: ['staySheet', 'sensSheet', 'legendSheet', 'srvSheet', 'actSheet', 'logSheet', 'aboutSheet', 'groupsSheet', 'afSheet', 'amxSheet', 'popSheet'],
+  from: {}, back: false,
+  opener: { sheet: '#menuBtn', srvSheet: '#srvBtn', amxSheet: '#amxBtn', afSheet: '#afBtn', groupsSheet: '#groupsBtn', sensSheet: '#sensBtn', actSheet: '#actBtn' } };
+SUB.pages.forEach(id => {
+  const sh = document.querySelector('#' + id + ' .sheet'); if(!sh) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'iconbtn sheetback'; b.hidden = true; b.setAttribute('aria-label', 'Back'); b.title = 'Back';
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>';
+  let head = sh.firstElementChild;
+  if(!head.classList.contains('sheethead')){
+    const wrap = document.createElement('div'); wrap.className = 'sheethead';
+    sh.insertBefore(wrap, head);
+    if(head.tagName === 'H3') wrap.appendChild(head);
+    head = wrap;
+  }
+  head.insertBefore(b, head.firstChild);
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    const to = SUB.from[id]; if(!to) return;
+    SUB.back = true; $('#' + id).hidden = true;
+    const o = SUB.opener[to];
+    if(o) $(o).click(); else $('#' + to).hidden = false;
+    if(to === 'amxSheet') LBL.back = '';
+  });
+});
+SUB.vis = [];
+new MutationObserver(() => {
+  const now = SHEETS.els.filter(e => !e.hidden).map(e => e.id), was = SUB.vis;
+  SUB.vis = now;
+  const added = now.filter(id => !was.includes(id)), removed = was.filter(id => !now.includes(id));
+  if(!added.length && !removed.length) return;
+  if(SUB.back){ SUB.back = false; return; }                     // going back: not a new parent
+  for(const id of added){
+    if(!SUB.pages.includes(id)) continue;
+    const from = removed.find(x => x === 'sheet' || SUB.pages.includes(x)) || '';
+    SUB.from[id] = from;
+    const b = document.querySelector('#' + id + ' .sheetback'); if(b) b.hidden = !from;
+  }
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 addEventListener('popstate', () => {
   if(SHEETS.skipPop){ SHEETS.skipPop--; return; }
@@ -4219,7 +4318,7 @@ const VS = { ctrl:null, jm:null, gen:0, kind:'', speed:1, started:false, last:nu
 const vEl = $('#vVideo');
 /* ---- Picture in picture: the player's video in a small window that stays on top while you use other tabs or apps.
    The stream keeps going while it's open, even with Sightline in the background. Button on by default; Settings can hide it. ---- */
-const PIP = { on: store.get('bis_pip') !== '0' };
+const PIP = { on: true };                        // (0.17.0 had a setting to hide the button; it's a toolbar button like the others now)
 const pipAvail = () => PIP.on && !!document.pictureInPictureEnabled;
 const pipActive = () => document.pictureInPictureElement === vEl;
 function pipButton(){ $('#vPip').hidden = !pipAvail() || !V.open; $('#vPip').setAttribute('aria-pressed', pipActive()); }
@@ -4239,13 +4338,7 @@ vEl.addEventListener('leavepictureinpicture', () => {
   pipButton();
   if(document.visibilityState !== 'visible' && V.open && VS.ctrl){ const t = vsShownUtc(); if(t && V.mode === 'rec') V.pos = t; vsStop(true); }   // closed from another app
 });
-$('#pipTgl').addEventListener('click', () => {
-  PIP.on = !PIP.on; store.set('bis_pip', PIP.on ? null : '0'); $('#pipTgl').setAttribute('aria-checked', PIP.on);
-  if(!PIP.on && pipActive()) document.exitPictureInPicture().catch(() => {});
-  pipButton();
-});
-$('#pipTgl').setAttribute('aria-checked', PIP.on);
-$('#pipTgl').hidden = !document.pictureInPictureEnabled;
+store.set('bis_pip', null);
 const useVideo = () => VS_OK && !VS.failed[V.cam];
 
 /* ---- video quality ----
@@ -4879,13 +4972,16 @@ $('#tileMotionBtn').addEventListener('click', () => { mbSet(!MB.on); toast(MB.on
 /* ---- motion boxes on grid tiles (same detector, run on each tile's snapshots) ---- */
 const tileSample = document.createElement('canvas'), tileSampleCtx = tileSample.getContext('2d', { willReadFrequently: true });
 const TILE_LINGER = 2200;
-function tileRefreshMs(){ return MB.on ? 600 : TILE_REFRESH; }   // faster snapshots while boxes are on
+function tileRefreshMs(){ return detOn() ? 600 : TILE_REFRESH; }   // faster snapshots while boxes or motion auto maximize are on
 function tileDetect(t, im, iw, ih, src){
   const s = mbGray(im, iw, ih, tileSample, tileSampleCtx);
   if(!s) return;
   const now = performance.now();
   if(t.det.src !== src){ t.det.src = src; t.det.prev = null; t.det.quiet = now + MB_SETTLE; }   // new source: see MB_SETTLE
-  if(t.det.prev && t.det.prev.length === s.g.length && now >= (t.det.quiet || 0)) mbDetect(t.det.prev, s.g, s.SW, s.SH, t.det);
+  if(t.det.prev && t.det.prev.length === s.g.length && now >= (t.det.quiet || 0)){
+    mbDetect(t.det.prev, s.g, s.SW, s.SH, t.det);
+    if(amxMot() && t.det.boxes.some(b => b.t >= now)) amxMotionSeen(t.cam);
+  }
   t.det.prev = s.g; t.det.iw = iw; t.det.ih = ih;
   tileDrawBoxes(t);
 }
@@ -4912,6 +5008,243 @@ function tileDrawBoxes(t){
 }
 setInterval(() => { if(MB.on && S.tab === 'live' && !V.open) tiles.forEach(t => { if(t.det.boxes.length) tileDrawBoxes(t); }); }, 250);
 mbSet(MB.on);
+
+/* ---- auto maximize (computers only, opt-in), like UI3's: while the Live grid is on screen, a camera in the group that
+   sees what you chose (an AI detection, or movement Sightline sees itself) opens large, and the grid comes back once
+   it's over. Shown as a big pop-up over the grid (the default: the grid keeps running underneath) or in the full
+   player (AMX.style). So it doesn't jump around when several cameras are busy at once, it never leaves a camera
+   that is still active, and stays at least AMX.hold seconds before switching to another one or closing. Clicking the
+   player's controls (or Keep open) keeps the camera open and hands it back to you; closing it yourself skips that
+   camera until it's quiet again.
+   Objects: a new alert of a chosen kind in the last 30 s starts it; it lasts while Blue Iris has the camera triggered
+   (or 10 s after the alert), at most 5 minutes after the last matching alert.
+   Motion: Sightline's own motion detector on the tiles (Motion box sensitivity), movement for about a second starts
+   it; while the camera is open the detector watches the player's picture, and 3 s without movement ends it. ---- */
+const AMX_HOLDS = [10, 20, 30, 60];
+const AMX_END = 4000, AMX_ALERT = 10000, AMX_MAX = 300000, AMX_MQUIET = 3000, AMX_MSTART = 1000, AMX_COOL = 3000;
+const AMX = { on: store.get('bis_amx') === '1',
+  motion: store.get('bis_amxkinds') === 'motion',
+  kinds: (() => { const v = store.get('bis_amxkinds'); return new Set((!v || v === 'motion' ? 'person,vehicle,animal' : v).split(',').filter(k => POP_KINDS.some(x => x[0] === k))); })(),
+  labels: (() => { try{ const v = JSON.parse(store.get('bis_amxlabels') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }catch(e){ return []; } })(),
+  hold: AMX_HOLDS.includes(+store.get('bis_amxhold')) ? +store.get('bis_amxhold') : 20,
+  style: store.get('bis_amxstyle') === 'player' ? 'player' : 'pop',
+  cam: '', own: false, closing: false, since: 0, quietAt: 0, cool: 0,
+  ev: {}, trig: {}, mv: {}, seen: new Set(), skip: new Set(), vdet: { prev: null, boxes: [] }, vsrc: '', vquiet: 0 };
+const amxOn = () => AMX.on && apvMq.matches;                 // same "computer" test as the alert preview panel
+const amxObj = () => amxOn() && !AMX.motion && (AMX.kinds.size > 0 || AMX.labels.length > 0);
+const amxMot = () => amxOn() && AMX.motion;
+const amxOwns = () => AMX.own && (AMX.style === 'player' ? V.open : !$('#popBox').hidden && POP.amx && POP.cam === AMX.cam);
+const detOn = () => MB.on || amxMot();                      // tiles run the motion detector for boxes, auto maximize or both
+const gridKey = cam => tiles.has(cam) ? cam : [...tiles.keys()].find(k => String(k).toLowerCase() === String(cam).toLowerCase());
+function amxDiag(){
+  if(!AMX.on) return 'off';
+  return (AMX.motion ? 'motion' : [...AMX.kinds].concat(AMX.labels.map(l => 'label')).join('+') || 'nothing') + ` hold ${AMX.hold}s ${AMX.style}` + (apvMq.matches ? '' : ' (not a computer screen: inactive)');
+}
+// An alert of a chosen kind, or one of your own labels: what to show for it, or null
+function amxWants(it){
+  const tags = alertTags(it), hit = tags.find(t => AMX.kinds.has(t.cls));
+  if(hit) return hit;
+  if(!AMX.labels.length) return null;
+  const keys = memoKeys(it), l = AMX.labels.find(l => keys.has(normLabel(l)));
+  if(!l) return null;
+  const k = normLabel(l);
+  return tags.find(t => normLabel(String(t.text).replace(/\s*\d+%$/, '')) === k) || { cls: classify(l), text: labelTitle(l) };
+}
+function amxConsider(it){
+  if(!amxObj() || AMX.seen.has(it.path)) return;
+  AMX.seen.add(it.path);
+  const t = it.date * 1000, cam = gridKey(it.camera);
+  if(!cam || Date.now() - t > 30000) return;                 // only what's happening now, in the group on screen
+  const tag = amxWants(it); if(!tag) return;
+  const e = AMX.ev[cam];
+  if(!e || e.done || t > e.at) AMX.ev[cam] = { tag, at: t, start: e && !e.done ? e.start : Date.now(), done: false };
+}
+function amxMotionSeen(cam){
+  const m = AMX.mv[cam] || (AMX.mv[cam] = { start: 0, last: 0 }), now = Date.now();
+  if(now - m.last > AMX_MQUIET) m.start = now;
+  m.last = now;
+}
+// Still happening? (starting: for opening a camera, movement must have lasted about a second)
+function amxActive(cam, starting){
+  const now = Date.now();
+  if(AMX.motion){
+    const m = AMX.mv[cam];
+    return !!m && now - m.last < AMX_MQUIET && (!starting || m.last - m.start >= AMX_MSTART);
+  }
+  const e = AMX.ev[cam];
+  if(!e || e.done) return false;
+  if(now - e.at < AMX_ALERT || (AMX.trig[cam] && now - e.at < AMX_MAX)) return true;
+  e.done = true; return false;
+}
+const amxWhen = cam => AMX.motion ? (AMX.mv[cam] || {}).start || 0 : (AMX.ev[cam] || {}).at || 0;
+function amxPick(not, starting){
+  let best = '', bt = -1;
+  for(const cam of tiles.keys()){
+    if(cam === not || AMX.skip.has(cam) || !amxActive(cam, starting)) continue;
+    const t = amxWhen(cam); if(t > bt){ bt = t; best = cam; }
+  }
+  return best;
+}
+function amxShow(cam){
+  const now = Date.now();
+  AMX.cam = cam; AMX.since = now; AMX.quietAt = 0; AMX.vdet = { prev: null, boxes: [] }; AMX.vsrc = '';
+  if(AMX.motion){ const m = AMX.mv[cam]; if(m) m.last = now; }        // the player's detector needs a moment to start
+  if(AMX.style === 'pop'){
+    const e = AMX.ev[cam], tag = AMX.motion ? { cls: 'motion', text: 'Motion' } : (e && e.tag) || { cls: 'motion', text: 'Detection' };
+    popShow(cam, tag, AMX.motion ? now : (e ? e.at : now), true);
+  }
+  else if(AMX.own && V.open) changeCam(cam);                  // still live: it was handed back otherwise
+  else { popClose(); openViewer(cam); }
+  AMX.own = true;
+  amxBar();
+}
+function amxRelease(){ AMX.own = false; AMX.cam = ''; AMX.quietAt = 0; $('#amxBar').hidden = true; }
+function amxClose(){
+  AMX.closing = true; try{ if(AMX.style === 'pop') popClose(); else closeViewer(false); } finally { AMX.closing = false; }
+  amxRelease(); AMX.cool = Date.now() + AMX_COOL;
+}
+// You took over: the camera stays open and is yours (and isn't opened again until it has been quiet)
+function amxPin(quiet){
+  if(!AMX.own) return;
+  const cam = AMX.cam; AMX.skip.add(cam); amxRelease();
+  if(!quiet) toast(`Keeping ${camName(cam)} open`, 1400);
+}
+// Called by closeViewer: closed by you while it was still auto-maximized
+function amxViewerClosed(){
+  if(!AMX.own || AMX.closing || AMX.style !== 'player') return;
+  amxUserClosed();
+}
+// The pop-up closed or opened in the player by you (X, Esc, Open, a click on the picture)
+function amxPopUser(){ if(AMX.own && POP.amx) amxUserClosed(); }
+function amxUserClosed(){
+  if(amxActive(AMX.cam)) AMX.skip.add(AMX.cam);
+  amxRelease(); AMX.cool = Date.now() + AMX_COOL;
+}
+function amxBar(){
+  const el = $('#amxBar'), pop = AMX.style === 'pop';
+  if(!amxOwns() || pop){ el.hidden = true; if(!amxOwns()) return; }
+  const e = AMX.ev[AMX.cam], tag = AMX.motion ? { cls: 'motion', text: 'Motion' } : (e && e.tag) || { cls: 'motion', text: 'Detection' };
+  $(pop ? '#popTag' : '#amxTag').className = 'tag ' + tag.cls; $(pop ? '#popTag' : '#amxTag').textContent = tag.text;
+  const now = Date.now();
+  let s = pop ? 'Auto maximize' : 'Opened automatically';
+  if(AMX.quietAt){
+    const left = Math.max(AMX_END - (now - AMX.quietAt), AMX.hold * 1000 - (now - AMX.since));
+    const next = amxPick(AMX.cam);
+    s = left > 0 ? `${next ? camName(next) + ' next' : 'Back to the grid'} in ${Math.ceil(left / 1000)} s` : 'Back to the grid';
+  } else if(now - AMX.since < AMX.hold * 1000 && amxPick(AMX.cam)) s = `${camName(amxPick(AMX.cam))} is busy too`;
+  if(pop){ $('#popAmx').textContent = s; return; }
+  $('#amxTxt').textContent = s;
+  el.hidden = false;
+}
+function amxTick(){
+  const now = Date.now();
+  if(!amxOn() || (!AMX.motion && !amxObj())){ if(AMX.own) amxRelease(); return; }
+  if(AMX.own){
+    if(!amxOwns()){ amxRelease(); return; }            // closed some other way (another screen, a camera opened)
+    if(amxActive(AMX.cam)) AMX.quietAt = 0;
+    else {
+      AMX.quietAt = AMX.quietAt || now;
+      if(now - AMX.quietAt >= AMX_END && now - AMX.since >= AMX.hold * 1000){
+        const next = amxPick(AMX.cam, true);
+        if(next) amxShow(next); else amxClose();
+        return;
+      }
+    }
+    amxBar();
+    return;
+  }
+  for(const c of [...AMX.skip]) if(!amxActive(c)) AMX.skip.delete(c);   // quiet again: may open next time
+  if(!canRefreshTiles() || now < AMX.cool || SHEETS.open.length || (POP.keep && !$('#popBox').hidden)) return;
+  const cam = amxPick('', true);
+  if(cam) amxShow(cam);
+}
+setInterval(amxTick, 1000);
+// Motion mode, camera open: the same detector on the player's picture
+const amxCnv = document.createElement('canvas'), amxCtx = amxCnv.getContext('2d', { willReadFrequently: true });
+setInterval(() => {
+  if(!amxOwns() || !AMX.motion || AMX.style !== 'player' || document.visibilityState !== 'visible') return;   // (the pop-up: the tiles keep watching)
+  const src = mbSource(); if(!src) return;
+  const now = performance.now();
+  if(AMX.vsrc !== src.src){ AMX.vsrc = src.src; AMX.vdet.prev = null; AMX.vquiet = now + MB_SETTLE; }
+  const s = mbGray(src.el, src.w, src.h, amxCnv, amxCtx); if(!s) return;
+  if(AMX.vdet.prev && AMX.vdet.prev.length === s.g.length && now >= AMX.vquiet){
+    mbDetect(AMX.vdet.prev, s.g, s.SW, s.SH, AMX.vdet);
+    if(AMX.vdet.boxes.some(b => b.t >= now)) amxMotionSeen(AMX.cam);
+    AMX.vdet.boxes = AMX.vdet.boxes.filter(b => performance.now() - b.t < 2000);
+  }
+  AMX.vdet.prev = s.g;
+}, 400);
+$('#amxKeep').addEventListener('click', e => { e.stopPropagation(); amxPin(); });
+$('#amxBar').addEventListener('pointerdown', e => e.stopPropagation());   // not a tap on the picture (the stage captures the pointer)
+// Using the player's controls means you're watching: hand it back (Back, Esc and clicking the picture close it instead)
+for(const sel of ['#viewer .vctl', '#viewer .vtop']) $(sel).addEventListener('pointerdown', e => { if(AMX.own && !e.target.closest('#vBack')) amxPin(); }, true);
+stage.addEventListener('pointerdown', e => { if(AMX.own && e.target.closest('.camnav, .ptzpad')) amxPin(); }, true);
+stage.addEventListener('wheel', () => { if(AMX.own) amxPin(); }, { passive: true, capture: true });
+document.addEventListener('keydown', e => { if(AMX.own && V.open && !['Escape', 'f', 'F', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) amxPin(); }, true);
+/* settings */
+function amxUi(){
+  const desk = apvMq.matches;
+  $('#amxBtn').hidden = !desk;
+  $('#amxTgl').setAttribute('aria-checked', AMX.on);
+  $('#amxTglSub').textContent = AMX.on ? 'On' : 'Off: nothing opens by itself';
+  $('#tileAmxBtn').hidden = !desk; $('#tileAmxBtn').setAttribute('aria-pressed', AMX.on);
+  const nl = AMX.labels.length, obj = !AMX.motion;
+  $('#amxModes').innerHTML = POP_KINDS.map(([k, name]) => `<button type="button" class="chip" data-amx="${k}" aria-pressed="${obj && AMX.kinds.has(k)}">${name}</button>`).join('') +
+    `<button type="button" class="chip" data-amx="custom" aria-pressed="${obj && nl > 0}">${nl ? `Custom (${nl})` : 'Custom\u2026'}</button>` +
+    `<button type="button" class="chip" data-amx="motion" aria-pressed="${AMX.motion}">Any motion</button>`;
+  const names = POP_KINDS.filter(x => AMX.kinds.has(x[0])).map(x => x[1].toLowerCase()).concat(AMX.labels.map(l => labelChip(l)));
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+  $('#amxCur').textContent = !AMX.on ? 'Off' : AMX.motion ? 'Any motion' : list ? list.charAt(0).toUpperCase() + list.slice(1) : 'Nothing chosen';
+  $('#amxSub').textContent = AMX.motion
+    ? `When Sightline sees movement on a camera for about a second, it opens large; it goes back a few seconds after the movement stops. Uses Motion box sensitivity (now ${MB.sens} of 10).`
+    : !names.length ? 'Pick what opens a camera: People, Vehicles, Animals, your own labels (Custom), or Any motion.'
+    : `When the AI sees ${list} on a camera, it opens large, and goes back to the grid once Blue Iris stops triggering for it.`;
+  $('#amxStyle').innerHTML = [['pop', 'Large pop-up'], ['player', 'Full player']].map(([k, n]) => `<button type="button" class="chip" data-amxs="${k}" aria-pressed="${AMX.style === k}">${n}</button>`).join('');
+  $('#amxStyleSub').textContent = AMX.style === 'pop' ? 'A big live picture over the camera grid, which keeps running underneath. Click it for the camera\u2019s player.'
+    : 'The camera\u2019s full player, with its timeline and controls.';
+  $('#amxHold').innerHTML = AMX_HOLDS.map(s => `<button type="button" class="chip" data-amxh="${s}" aria-pressed="${AMX.hold === s}">${s < 60 ? s + ' s' : s / 60 + ' min'}</button>`).join('');
+}
+function amxSave(){
+  store.set('bis_amx', AMX.on ? '1' : null);
+  store.set('bis_amxkinds', AMX.motion ? 'motion' : [...AMX.kinds].join(',') || 'none');
+  store.set('bis_amxlabels', AMX.labels.length ? JSON.stringify(AMX.labels) : null);
+  store.set('bis_amxhold', AMX.hold === 20 ? null : String(AMX.hold));
+  store.set('bis_amxstyle', AMX.style === 'player' ? 'player' : null);
+  amxUi();
+}
+function amxToggle(){
+  AMX.on = !AMX.on;
+  if(!AMX.on && AMX.own){ if(AMX.style === 'pop') amxClose(); else amxPin(true); }
+  AMX.cool = Date.now() + AMX_COOL; amxSave();
+}
+$('#amxTgl').addEventListener('click', amxToggle);
+$('#amxBtn').addEventListener('click', () => { $('#sheet').hidden = true; amxUi(); $('#amxSheet').hidden = false; });
+$('#amxSheet').addEventListener('click', e => { if(e.target.id === 'amxSheet' || e.target.id === 'amxDone') $('#amxSheet').hidden = true; });
+// The Live screen's button: on / off; what opens a camera and the minimum time are in Settings
+$('#tileAmxBtn').addEventListener('click', () => {
+  amxToggle();
+  const names = POP_KINDS.filter(x => AMX.kinds.has(x[0])).map(x => x[1].toLowerCase()).concat(AMX.labels.map(l => labelChip(l)));
+  const what = AMX.motion ? 'any motion' : names.join(', ') || 'nothing chosen yet';
+  toast(AMX.on ? `Auto maximize on: ${what}. Change it in Settings \u2192 Live view.` : 'Auto maximize off', AMX.on ? 3000 : 1200);
+});
+$('#amxModes').addEventListener('click', e => {
+  const b = e.target.closest('[data-amx]'); if(!b) return;
+  const k = b.dataset.amx;
+  if(k === 'custom'){ lblOpen('amx'); return; }
+  if(k === 'motion') AMX.motion = !AMX.motion;
+  else if(AMX.motion){ AMX.motion = false; AMX.kinds = new Set([k]); }
+  else if(AMX.kinds.has(k)) AMX.kinds.delete(k); else AMX.kinds.add(k);
+  AMX.ev = {}; AMX.mv = {};
+  amxSave();
+});
+$('#amxStyle').addEventListener('click', e => {
+  const b = e.target.closest('[data-amxs]'); if(!b || b.dataset.amxs === AMX.style) return;
+  if(AMX.own) amxClose();
+  AMX.style = b.dataset.amxs; amxSave();
+});
+$('#amxHold').addEventListener('click', e => { const b = e.target.closest('[data-amxh]'); if(!b) return; AMX.hold = +b.dataset.amxh; amxSave(); });
+apvMq.addEventListener ? apvMq.addEventListener('change', amxUi) : apvMq.addListener(amxUi);
+setTimeout(amxUi, 0);
 
 /* ---- window / zoom ---- */
 function setZoom(W, redraw = true){
@@ -5463,7 +5796,7 @@ function stageTap(pointerType, x, y){
 }
 stage.addEventListener('pointerdown', e => { touch = { x:e.clientX, y:e.clientY, t:Date.now() }; });
 stage.addEventListener('pointerup', e => {
-  if(!touch || e.target.closest('.camnav, .zbadge, .ptzpad')) { touch = null; return; }
+  if(!touch || e.target.closest('.camnav, .zbadge, .ptzpad, .amxbar')) { touch = null; return; }
   if(Z.moved || Z.pinch || Z.ptrs.size){ if(!Z.ptrs.size) touch = null; return; }   // that was a pinch / pan
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y, dt = Date.now() - touch.t;
   touch = null;
@@ -5777,8 +6110,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 document.addEventListener('keydown', e => {
   if((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')){ toggleFs(V.open); return; }
   if(e.key === 'Escape' && !$('#markSheet').hidden){ $('#markSheet').hidden = true; return; }
-  for(const id of ['#srvSheet', '#logSheet', '#actSheet', '#popSheet']) if(e.key === 'Escape' && !$(id).hidden){ $(id).hidden = true; return; }
-  if(e.key === 'Escape' && !$('#popBox').hidden){ popClose(); return; }
+  for(const id of ['#srvSheet', '#logSheet', '#actSheet', '#popSheet', '#amxSheet']) if(e.key === 'Escape' && !$(id).hidden){ $(id).hidden = true; return; }
+  if(e.key === 'Escape' && !$('#popBox').hidden){ amxPopUser(); popClose(); return; }
   if(!V.open) return;
   if(e.key === 'Escape' && !$('#dlSheet').hidden){ $('#dlSheet').hidden = true; return; }
   if(e.key === 'Escape') closeViewer(false);

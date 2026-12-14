@@ -2,7 +2,14 @@
 
 All notable changes to Sightline for Blue Iris. Released versions match what **Settings → About** shows; a version ending in `-dev` is a work-in-progress copy from `main`.
 
-## Unreleased (next: 0.17.1)
+## Unreleased (next: 0.18.0)
+
+- **Auto maximize** (computers only, off by default), like UI3's: while the Live grid is on screen, a camera in the group that sees what you choose opens large, and the grid comes back once it's over. Turn it on and off with the new **Auto maximize** button on the Live screen (next to the tile size and Motion buttons); **Settings → Live view → Auto maximize** opens its options page. Choose **People**, **Vehicles**, **Animals** and your own AI labels (**Custom**), or **Any motion**, which uses Sightline's own motion detector with your **Motion box sensitivity**. A detection lasts while Blue Iris keeps the camera triggered; motion lasts until about 3 s without movement. To keep it from jumping around when several cameras are busy at once, it never leaves a camera that is still active, and stays at least **10 s / 20 s (default) / 30 s / 1 min** before switching to another busy camera or going back. It shows as a **large pop-up** over the grid, which keeps running underneath (default), or in the **full player**. It says what opened the camera and what happens next; **Keep open** keeps it up until you close it. Closing it yourself (X, Esc, or Back in the player) skips that camera until it's quiet again.
+- **The Picture-in-picture button setting is gone**: the button is part of the player's toolbar like the others, shown wherever the browser supports picture in picture.
+- **Back arrow on pages opened from Settings** (Alert filters, Auto maximize options, Server status, System log and the others): returns to the page you came from instead of closing.
+- The grid icon on the tile size button (Small and Auto) is centered on its text.
+
+### Also coming in this release (first tested as 0.17.1 betas)
 
 Pre-release for testing: **0.17.1-beta.4** (2026-12-07) has everything below (beta.1 had all but the Settings Done button; beta.2 let the list show through under the Done row on iPhones; beta.3 had all but the Anonymous sign-in below).
 

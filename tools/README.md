@@ -26,6 +26,12 @@ The cameras are chosen to cover awkward cases: a 32:9 panoramic camera (BackPano
 a portrait camera (Porch) and a continuously recorded camera (Garage).
 To pretend a camera is offline, set `MOCK_OFF` first, for example `MOCK_OFF=Garage`.
 
+To make something happen while Sightline is open (for pop-ups and auto maximize):
+
+- `http://127.0.0.1:8811/__trigger?cam=Driveway&memo=dog:84%25&secs=15` adds an alert from now with that AI label
+  and keeps the camera triggered for `secs`.
+- `http://127.0.0.1:8811/__motion?cam=Garage&secs=10` makes the camera's pictures show something moving for `secs`.
+
 ## checks/: automatic checks
 
 Each script opens Sightline in a hidden Chrome window against the fake server, clicks through
@@ -40,6 +46,8 @@ part of the app, and prints what it found plus any page errors. Start the fake s
 | `check_more_menu.py` | Phone ⋯ menu: Save picture, Motion boxes, picture in picture |
 | `check_phone_bar.py` | Phone top bar fits at 390 and 412 px wide |
 | `check_about.py` | Version and build shown in About and diagnostics |
+| `check_auto_maximize.py [objects close keep motion phone settings]` | Auto maximize: opening, holding, switching, closing, Keep open, Any motion, settings (`AMX_STYLE=player` for the full player) |
+| `check_settings_back.py` | The back arrow on pages opened from Settings |
 
 These print results for a person to read. They are not pass/fail tests. A line like
 `errors: []` means the page had no script errors. Most also save screenshots into a `shots/`

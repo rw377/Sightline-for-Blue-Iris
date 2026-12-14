@@ -52,6 +52,7 @@ for n in range(40):
 # some Blue Iris versions also list alerts in the clip list: those carry a clip field and must be skipped
 CLIPS.append({"camera": "FrontDoor", "path": "@%d" % (aid + 1), "clip": "@500000.bvr", "date": NOW - 200, "msec": 9000, "filesize": "9 sec"})
 LOG = {"cliplist": [], "export": []}
+TRIG, MOVE = {}, {}          # camera -> time its trigger / movement ends (set with /__trigger and /__motion)
 
 
 def picture(cam, w, h, label=""):
@@ -64,6 +65,9 @@ def picture(cam, w, h, label=""):
     for x in (0.02, 0.98):
         d.ellipse([w * x - h * 0.06, h * 0.44, w * x + h * 0.06, h * 0.56], fill=(255, 60, 60))
     d.text((w * 0.05, h * 0.06), c[1] + (" " + label if label else ""), fill=(255, 255, 255), font=FONT)
+    if MOVE.get(cam, 0) > time.time():           # something moving: a block that crosses the picture every 4 s
+        f = (time.time() % 4) / 4; bw = w * 0.16
+        d.rectangle([f * (w - bw), h * 0.45, f * (w - bw) + bw, h * 0.8], fill=(240, 240, 240))
     b = io.BytesIO(); im.save(b, "JPEG", quality=80); return b.getvalue()
 
 
@@ -105,6 +109,7 @@ class H(http.server.BaseHTTPRequestHandler):
             for c in CAMS:
                 bad = os.environ.get("MOCK_OFF", "")
                 data.append({"optionValue": c[0], "optionDisplay": c[1], "isEnabled": True, "isOnline": c[0] not in bad.split(","), "isNoSignal": c[0] + ":ns" in bad.split(","), "webcast": True,
+                             "isTriggered": TRIG.get(c[0], 0) > time.time(), "isMotion": max(TRIG.get(c[0], 0), MOVE.get(c[0], 0)) > time.time(),
                              "width": c[2], "height": c[3], "FPS": 15, "BPS": 400000, "hidden": False, "audio": False, "ptz": False})
             return self.j({"result": "success", "data": data})
         if cmd == "alertlist":
@@ -132,6 +137,19 @@ class H(http.server.BaseHTTPRequestHandler):
         p = urllib.parse.unquote(u.path).lstrip("/")
         if p == "__log":
             return self.j(LOG)
+        if p in ("__trigger", "__motion"):
+            # /__trigger?cam=Driveway&memo=dog:84%25&secs=15  a new alert now, camera triggered for secs
+            # /__motion?cam=Garage&secs=10                     the camera's pictures show movement for secs
+            global aid
+            cam = (q.get("cam") or ["FrontDoor"])[0]; secs = float((q.get("secs") or ["15"])[0])
+            if p == "__motion":
+                MOVE[cam] = time.time() + secs
+                return self.j({"motion": cam, "until": MOVE[cam]})
+            memo = (q.get("memo") or ["person:90%"])[0]; aid += 1
+            ALERTS.append({"camera": cam, "path": "@%d" % aid, "clip": "@500000.bvr", "offset": 0, "date": int(time.time()), "memo": memo,
+                           "flags": (1 << 26 if "person" in memo else 0) | (1 << 27 if "car" in memo else 0), "filesize": "20 sec", "res": "", "color": 0})
+            TRIG[cam] = time.time() + secs
+            return self.j({"trigger": cam, "alert": "@%d" % aid})
         parts = p.split("/")
         if parts[0] in ("image", "time") and len(parts) > 1:
             c = CMAP.get(parts[1])

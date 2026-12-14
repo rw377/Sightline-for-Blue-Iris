@@ -46,6 +46,7 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **A heads-up when a camera is offline** or has lost its signal, right above the tiles.
 - **Optional motion boxes on the tiles** show *where* something is moving, so you can follow the dog around the house without opening each camera.
 - **Pop up cameras on detection** (optional): pick People, Vehicles, Animals and/or your own labels (choose from what your cameras have detected lately, such as Dogs or UPS, or type one), and while the grid is on screen a camera that detects one pops up large with live video for 20 seconds. Click it to open the camera.
+- **Auto maximize** (optional, on a computer), like UI3's: with the **Auto maximize** button on the Live screen, a camera that detects people, vehicles, animals, your own labels or any motion opens large over the grid (or in the full player), and the grid comes back once it's over. It stays on a busy camera and waits a minimum time you choose before switching, so it doesn't jump around when several cameras are busy at once. Options are in **Settings → Live view → Auto maximize options**.
 
 ### Alerts
 - **AI-aware filter buttons:** you start with All, People, Vehicles and Animals, and can add any label your AI model reports, such as Dogs, UPS or Amazon.
