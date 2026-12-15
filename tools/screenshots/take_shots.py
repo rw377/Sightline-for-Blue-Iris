@@ -47,7 +47,7 @@ async def main():
             # settings
             await pg.click('#menuBtn'); await pg.wait_for_timeout(600)
             await pg.screenshot(path=f"{OUT}/p-settings.png")
-            await pg.evaluate("() => { const r = $('#pipTgl'); r.scrollIntoView({block: 'center'}); }"); await pg.wait_for_timeout(600)
+            await pg.evaluate("() => { const r = $('#aszRow'); r.scrollIntoView({block: 'center'}); }"); await pg.wait_for_timeout(600)
             await pg.screenshot(path=f"{OUT}/p-settings2.png")
             await pg.click('#aboutBtn'); await pg.wait_for_timeout(800)
             await pg.screenshot(path=f"{OUT}/p-about.png")
@@ -73,6 +73,11 @@ async def main():
             ctx, pg = await desk(b, "() => { localStorage.setItem('bis_popup','person,animal'); }")
             await pg.wait_for_selector('#popBox:not([hidden])', timeout=20000); await pg.wait_for_timeout(4000)
             await pg.screenshot(path=f"{OUT}/d-popup.png")
+            await ctx.close()
+            # auto maximize: the newest alert (a dog, always "now") opens large over the grid
+            ctx, pg = await desk(b, "() => { localStorage.setItem('bis_amx','1'); }")
+            await pg.wait_for_selector('#popBox.big:not([hidden])', timeout=20000); await pg.wait_for_timeout(4000)
+            await pg.screenshot(path=f"{OUT}/d-automax.png")
             await ctx.close()
         await b.close()
 asyncio.run(main())

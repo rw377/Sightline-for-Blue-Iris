@@ -100,7 +100,7 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 
 **Settings and About**
 
-![Settings: live view options, interface options including picture in picture and alert size, and About](docs/screenshots/settings.png)
+![Settings: live view options, interface options including alert size, and About](docs/screenshots/settings.png)
 
 **Server status and system log** (Settings → Server): CPU, memory, disks and how many days of footage each camera keeps. The system log can be **filtered** (here: warnings & errors) and **searched**.
 
@@ -115,6 +115,10 @@ A panoramic camera gets a Wide tile automatically, and a note says when a camera
 Optional pop-ups bring a camera up large when it detects what you pick (here a dog):
 
 ![A camera popping up on a dog detection on desktop](docs/screenshots/desktop-popup.png)
+
+**Auto maximize** (the button on the Live screen) opens a busy camera large over the grid and stays on it while it's busy, here while another camera is busy too:
+
+![Auto maximize on desktop: a camera with a dog opened large over the grid, with Keep open](docs/screenshots/desktop-automax.png)
 
 ![Playback on desktop](docs/screenshots/desktop-player.png)
 
@@ -144,7 +148,7 @@ Search the system log, for example for "signal":
 
 ## Requirements
 
-- **Blue Iris 5 or 6** with its **web server** turned on (Blue Iris Settings → *Web server*). Developed and tested on Blue Iris **5.8.1.5**; users report it working on **Blue Iris 6** as well.
+- **Blue Iris 5 or 6** with its **web server** turned on (Blue Iris Settings → *Web server*). Developed and tested on Blue Iris **5.8.1.5**; users report it working on **Blue Iris 4 and 6** as well. Other versions may also work.
 - A **Blue Iris user account** to sign in with (Settings → *Users*). A dedicated, non-admin account is recommended; see [Security](#security-and-privacy).
 - A **modern browser.** Tested on Chrome for Android and desktop Chrome. Other Chromium browsers (Edge, Brave) should behave the same. Safari (iPhone / iPad) and Firefox should work but haven't been tested yet.
 - **For AI labels and filters:** Blue Iris AI detection set up on your cameras (for example CodeProject.AI). Without AI, everything else still works; alerts just won't have labels.
