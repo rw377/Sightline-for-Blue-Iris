@@ -220,6 +220,15 @@ main{flex:1;overflow:hidden;position:relative}
 .popbox.big{top:calc(50% + 24px);width:min(64vw, calc((100vh - 210px) * 16 / 9));transform:translate(-50%,-50%);animation:popinbig .18s ease-out}
 @keyframes popinbig{from{opacity:0;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .popbox.big .popbar{display:none}
+@media (max-width:700px){
+  .popbox.big{width:calc(100vw - 16px);top:calc(58px + var(--safe-t));transform:translateX(-50%);animation:popin .18s ease-out}
+  .popbox.big #popKeep{display:flex;align-items:center;justify-content:center}
+  #tileAmxBtn{display:none}                     /* no room on the Live bar: Settings -> Auto maximize options */
+}
+@media (max-width:480px){ .popbox.big #popAmx,.popbox.big #popTime{display:none} .popbox.big #popCam{margin-right:auto} }
+.popbox{touch-action:pan-y}
+.popbox.swiping{animation:none;transition:none}
+.popbox.swipeout{transition:transform .18s ease-in,opacity .18s ease-in;opacity:0}
 .popopen{height:32px;padding:0 14px;border-radius:16px;background:var(--surface2);color:var(--text);font-weight:700;font-size:13px}
 .popframe{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
 .popframe img,.popframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -915,7 +924,6 @@ body.isfs #viewer.hideui{cursor:none}
     <button id="hlBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Highlight active cameras<small>Colored border on tiles with motion or a detection</small></span><span class="tog"></span></button>
     <button id="tlBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">AI labels on cameras<small>Show what the AI saw on the tile, e.g. &#8220;Dog 82%&#8221;</small></span><span class="tog"></span></button>
     <button id="tvBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Live video in camera tiles<small>Off shows snapshots every 1.5 seconds instead, which uses less data</small></span><span class="tog"></span></button>
-    <div class="setrow" id="popRow"><span class="lbl">Pop up cameras on detection<small id="popSub"></small></span><div class="dlchips" id="popModes"></div></div>
     <button id="amxBtn" class="opt" hidden><span>Auto maximize options</span><span class="sub" id="amxCur">Off</span></button>
     <button id="hidBtn" class="tgl" role="switch" aria-checked="false"><span class="lbl">Show hidden cameras<small>Cameras marked Hidden in Blue Iris. Disabled cameras are never shown.</small></span><span class="tog"></span></button>
     <button id="resetOrderBtn">Reset layout for this view<span class="sub" style="margin-left:auto;color:var(--faint);font-size:13px">order and tile sizes</span></button>
@@ -1061,9 +1069,9 @@ body.isfs #viewer.hideui{cursor:none}
 <div id="amxSheet" class="sheetbg" hidden>
   <div class="sheet scroll">
     <h3>Auto maximize options</h3>
-    <div class="meta">On a computer, while the Live grid is showing: a camera in the group on screen that sees what you choose opens large, and the grid comes back when it&#8217;s over. Turn it on and off here or with the Auto maximize button on the Live screen.</div>
+    <div class="meta">While the Live grid is showing: a camera in the group on screen that sees what you choose opens large, and the grid comes back when it&#8217;s over. Turn it on and off here, or on a computer with the Auto maximize button on the Live screen.</div>
     <button id="amxTgl" class="tgl" role="switch" aria-checked="false"><span class="lbl">Auto maximize<small id="amxTglSub">Off</small></span><span class="tog"></span></button>
-    <div class="setrow" id="amxRow"><span class="lbl">Maximize for<small id="amxSub"></small></span><div class="dlchips" id="amxModes"></div><span class="lbl amxh">Stay on a camera at least<small>Another busy camera takes over only after this, and only once the one on screen is quiet.</small></span><div class="dlchips" id="amxHold"></div><span class="lbl amxh">Show it as<small id="amxStyleSub"></small></span><div class="dlchips" id="amxStyle"></div></div>
+    <div class="setrow" id="amxRow"><span class="lbl">Maximize for<small id="amxSub"></small></span><div class="dlchips" id="amxModes"></div><span class="lbl amxh">When another camera sees something<small id="amxSwSub"></small></span><div class="dlchips" id="amxSw"></div><span class="lbl amxh">Stay on a camera at least<small id="amxHoldSub"></small></span><div class="dlchips" id="amxHold"></div><span class="lbl amxh">Show it as<small id="amxStyleSub"></small></span><div class="dlchips" id="amxStyle"></div></div>
     <div class="btnrow"><button class="primary" id="amxDone">Done</button></div>
   </div>
 </div>
@@ -1084,7 +1092,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.18.0', build: '2026-12-15 17:50' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.19.0-dev', build: '2026-12-16 09:25' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -2519,9 +2527,9 @@ setInterval(() => { if((canRefreshTiles() && (LV.hl || LV.labels)) || ((canRefre
 setInterval(() => { if(canRefreshTiles() && !(LV.hl || LV.labels || amxObj())) refreshStatus(); }, 10000);   // camera problems, when the faster check is off
 // Latest AI label per camera (from alerts in the last ~2 minutes), every 4 s
 const TA = {};
-/* ---- pop up cameras on detection (opt-in): while the Live grid is on screen, a new AI or camera detection of the
-   chosen kinds pops that camera up large, with live video, for 20 s. Pointing at it pauses the countdown; a click
-   opens the camera. A newer detection replaces it. Nothing happens on other screens or in the background. ---- */
+/* ---- the pop-up box over the Live grid. Until 0.19 "Pop up cameras on detection" had its own setting (a 20 s pop-up
+   per detection); auto maximize replaced it on every screen and took over its choices (bis_popup / bis_poplabels,
+   moved once by AMX). The box, its video and the 20 s countdown code are what auto maximize shows. ---- */
 const POP_KINDS = [['person', 'People'], ['vehicle', 'Vehicles'], ['animal', 'Animals']];
 const POP = { kinds: (() => {                 // which kinds pop up; empty = off (older builds stored people / pv / any)
     const v = store.get('bis_popup') || '', old = { people: 'person', pv: 'person,vehicle', any: 'person,vehicle,animal' };
@@ -2530,7 +2538,7 @@ const POP = { kinds: (() => {                 // which kinds pop up; empty = off
   seen: new Set(),
   cam: '', t: 0, left: 0, total: 20000, timer: 0, hover: false, p: null, imgT: 0,
   amx: false, keep: false };                    // amx: auto maximize's pop-up (no countdown); keep: kept open with Keep open
-const popOn = () => POP.kinds.size > 0 || POP.labels.length > 0;
+const popOn = () => false;                     // (no detection pop-ups of their own any more: see auto maximize)
 // What to show for an alert that should pop up, or null: People / Vehicles / Animals by type, or one of your own labels
 function popWants(it, tag){
   if(tag && POP.kinds.has(tag.cls)) return tag;
@@ -2554,6 +2562,7 @@ function popConsider(it, tag0){
 function popShow(cam, tag, t, amx){
   const box = $('#popBox'), same = POP.cam === cam && !box.hidden;
   POP.amx = !!amx; POP.keep = false; box.classList.toggle('big', POP.amx);
+  box.classList.remove('swiping', 'swipeout'); box.style.translate = box.style.opacity = '';
   $('#popKeep').hidden = $('#popAmx').hidden = !POP.amx; box.setAttribute('aria-label', POP.amx ? 'Auto maximize' : 'Detection');
   $('#popTag').className = 'tag ' + tag.cls; $('#popTag').textContent = tag.text;
   $('#popCam').textContent = camName(cam); $('#popTime').textContent = fmtClock(new Date(t), true);
@@ -2611,6 +2620,7 @@ function popClose(){
   POP.cam = ''; POP.amx = POP.keep = false; $('#popBox').hidden = true; $('#popBox').classList.remove('big'); $('#popImg').removeAttribute('src');
 }
 function popUi(){
+  if(!$('#popModes')) return;
   const nl = POP.labels.length;
   $('#popModes').innerHTML = `<button type="button" class="chip" data-pop="off" aria-pressed="${!popOn()}">Off</button>` +
     POP_KINDS.map(([k, name]) => `<button type="button" class="chip" data-pop="${k}" aria-pressed="${POP.kinds.has(k)}">${name}</button>`).join('') +
@@ -2621,7 +2631,7 @@ function popUi(){
 }
 function popSaveLabels(){ store.set('bis_poplabels', POP.labels.length ? JSON.stringify(POP.labels) : null); popUi(); popLblRender(); }
 // The label picker serves pop-ups and auto maximize: LBL.t says which one it is editing
-const LBL = { t: 'pop', back: '' };
+const LBL = { t: 'amx', back: '' };
 const lblCfg = () => LBL.t === 'amx' ? AMX : POP;
 function lblSave(){
   if(LBL.t !== 'amx') return popSaveLabels();
@@ -2652,7 +2662,7 @@ function popLblRender(){
   if(AFS.scanning && rows.size) h += '<div class="meta">Looking at the last 3 weeks of alerts for more labels\u2026</div>';
   $('#popLblList').innerHTML = h;
 }
-$('#popModes').addEventListener('click', e => {
+if($('#popModes')) $('#popModes').addEventListener('click', e => {
   const b = e.target.closest('[data-pop]'); if(!b) return;
   const k = b.dataset.pop;
   if(k === 'custom'){ lblOpen('pop'); return; }
@@ -2688,7 +2698,31 @@ $('#popSheet').addEventListener('click', e => {
 });
 $('#popClose').addEventListener('click', () => { amxPopUser(); popClose(); });
 $('#popOpen').addEventListener('click', () => { const c = POP.cam; amxPopUser(); popClose(); if(c) openViewer(c); });
-$('#popFrame').addEventListener('click', () => { const c = POP.cam; amxPopUser(); popClose(); if(c) openViewer(c); });
+$('#popFrame').addEventListener('click', () => { if(Date.now() - (POP.swiped || 0) < 450) return; const c = POP.cam; amxPopUser(); popClose(); if(c) openViewer(c); });
+// Touch: swipe the pop-up sideways to close it (as the X does)
+(() => {
+  const box = $('#popBox'); let on = false, id = null, sx = 0, sy = 0, dx = 0;
+  const reset = () => { box.classList.remove('swiping', 'swipeout'); box.style.translate = box.style.opacity = ''; };
+  box.addEventListener('pointerdown', e => {
+    if(e.pointerType !== 'touch' || e.target.closest('button')) return;
+    on = true; id = e.pointerId; sx = e.clientX; sy = e.clientY; dx = 0;
+  });
+  box.addEventListener('pointermove', e => {
+    if(!on || e.pointerId !== id) return;
+    dx = e.clientX - sx;
+    if(Math.abs(e.clientY - sy) > 40 && Math.abs(dx) < 24){ on = false; reset(); return; }   // scrolling, not swiping
+    if(Math.abs(dx) > 8){ box.classList.add('swiping'); box.style.translate = dx + 'px 0'; box.style.opacity = String(Math.max(.35, 1 - Math.abs(dx) / 420)); }
+  });
+  box.addEventListener('pointerup', e => {
+    if(!on || e.pointerId !== id) return;
+    on = false;
+    if(Math.abs(dx) > 8) POP.swiped = Date.now();
+    if(Math.abs(dx) < 80){ reset(); return; }
+    box.classList.add('swipeout'); box.style.translate = (dx > 0 ? '' : '-') + '110vw 0';
+    setTimeout(() => { amxPopUser(); popClose(); reset(); }, 180);
+  });
+  box.addEventListener('pointercancel', () => { on = false; reset(); });
+})();
 $('#popKeep').addEventListener('click', () => { amxPin(); POP.keep = true; $('#popKeep').hidden = $('#popAmx').hidden = true; });
 $('#popBox').addEventListener('pointermove', e => { if(e.pointerType === 'mouse') POP.hover = true; });   // a real move, not a pop-up appearing under a resting mouse
 $('#popBox').addEventListener('pointerleave', () => { POP.hover = false; });
@@ -5021,6 +5055,7 @@ mbSet(MB.on);
    Motion: Sightline's own motion detector on the tiles (Motion box sensitivity), movement for about a second starts
    it; while the camera is open the detector watches the player's picture, and 3 s without movement ends it. ---- */
 const AMX_HOLDS = [10, 20, 30, 60];
+const AMX_JUMP = 3000;                                 // "switch to the newest": at least this long on a camera, so two busy cameras don't flicker
 const AMX_END = 4000, AMX_ALERT = 10000, AMX_MAX = 300000, AMX_MQUIET = 3000, AMX_MSTART = 1000, AMX_COOL = 3000;
 const AMX = { on: store.get('bis_amx') === '1',
   motion: store.get('bis_amxkinds') === 'motion',
@@ -5028,9 +5063,21 @@ const AMX = { on: store.get('bis_amx') === '1',
   labels: (() => { try{ const v = JSON.parse(store.get('bis_amxlabels') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }catch(e){ return []; } })(),
   hold: AMX_HOLDS.includes(+store.get('bis_amxhold')) ? +store.get('bis_amxhold') : 20,
   style: store.get('bis_amxstyle') === 'player' ? 'player' : 'pop',
+  jump: store.get('bis_amxswitch') === 'new',          // switch to the newest detection at once (like the old pop-ups) instead of staying
   cam: '', own: false, closing: false, since: 0, quietAt: 0, cool: 0,
   ev: {}, trig: {}, mv: {}, seen: new Set(), skip: new Set(), vdet: { prev: null, boxes: [] }, vsrc: '', vquiet: 0 };
-const amxOn = () => AMX.on && apvMq.matches;                 // same "computer" test as the alert preview panel
+// The pop-up setting from before 0.19 becomes auto maximize's, once (only if auto maximize was never set up)
+(() => {
+  if(!store.get('bis_popup') && !store.get('bis_poplabels')) return;
+  if(!store.get('bis_amx') && !store.get('bis_amxkinds') && (POP.kinds.size || POP.labels.length)){
+    AMX.on = true; AMX.motion = false; AMX.kinds = new Set(POP.kinds); AMX.labels = [...POP.labels]; AMX.jump = true;
+    store.set('bis_amx', '1'); store.set('bis_amxswitch', 'new'); store.set('bis_amxkinds', [...AMX.kinds].join(',') || 'none');
+    if(AMX.labels.length) store.set('bis_amxlabels', JSON.stringify(AMX.labels));
+  }
+  store.set('bis_popup', null); store.set('bis_poplabels', null);
+  POP.kinds = new Set(); POP.labels = [];
+})();
+const amxOn = () => AMX.on;                                   // every screen (computers only until 0.19)
 const amxObj = () => amxOn() && !AMX.motion && (AMX.kinds.size > 0 || AMX.labels.length > 0);
 const amxMot = () => amxOn() && AMX.motion;
 const amxOwns = () => AMX.own && (AMX.style === 'player' ? V.open : !$('#popBox').hidden && POP.amx && POP.cam === AMX.cam);
@@ -5038,7 +5085,7 @@ const detOn = () => MB.on || amxMot();                      // tiles run the mot
 const gridKey = cam => tiles.has(cam) ? cam : [...tiles.keys()].find(k => String(k).toLowerCase() === String(cam).toLowerCase());
 function amxDiag(){
   if(!AMX.on) return 'off';
-  return (AMX.motion ? 'motion' : [...AMX.kinds].concat(AMX.labels.map(l => 'label')).join('+') || 'nothing') + ` hold ${AMX.hold}s ${AMX.style}` + (apvMq.matches ? '' : ' (not a computer screen: inactive)');
+  return (AMX.motion ? 'motion' : [...AMX.kinds].concat(AMX.labels.map(l => 'label')).join('+') || 'nothing') + ` hold ${AMX.hold}s ${AMX.style}${AMX.jump ? ' newest' : ''}`;
 }
 // An alert of a chosen kind, or one of your own labels: what to show for it, or null
 function amxWants(it){
@@ -5131,7 +5178,7 @@ function amxBar(){
     const left = Math.max(AMX_END - (now - AMX.quietAt), AMX.hold * 1000 - (now - AMX.since));
     const next = amxPick(AMX.cam);
     s = left > 0 ? `${next ? camName(next) + ' next' : 'Back to the grid'} in ${Math.ceil(left / 1000)} s` : 'Back to the grid';
-  } else if(now - AMX.since < AMX.hold * 1000 && amxPick(AMX.cam)) s = `${camName(amxPick(AMX.cam))} is busy too`;
+  } else if(!AMX.jump && now - AMX.since < AMX.hold * 1000 && amxPick(AMX.cam)) s = `${camName(amxPick(AMX.cam))} is busy too`;
   if(pop){ $('#popAmx').textContent = s; return; }
   $('#amxTxt').textContent = s;
   el.hidden = false;
@@ -5141,6 +5188,10 @@ function amxTick(){
   if(!amxOn() || (!AMX.motion && !amxObj())){ if(AMX.own) amxRelease(); return; }
   if(AMX.own){
     if(!amxOwns()){ amxRelease(); return; }            // closed some other way (another screen, a camera opened)
+    if(AMX.jump && now - AMX.since >= AMX_JUMP){              // newest first: a camera with a newer detection takes over now
+      const n = amxPick(AMX.cam, true);
+      if(n && (amxWhen(n) > amxWhen(AMX.cam) || !amxActive(AMX.cam))){ amxShow(n); return; }
+    }
     if(amxActive(AMX.cam)) AMX.quietAt = 0;
     else {
       AMX.quietAt = AMX.quietAt || now;
@@ -5174,6 +5225,34 @@ setInterval(() => {
   }
   AMX.vdet.prev = s.g;
 }, 400);
+// Full player + Any motion: the grid (and its motion detector) stops while the player is open, so the other cameras in
+// the group are watched with small snapshots (each about every 1.2 s), letting another moving camera take over
+// (Switch to the newest, or the next one once this camera is quiet) instead of only going back to the grid.
+const AMXW = { det: {}, busy: {}, cnv: document.createElement('canvas') };
+AMXW.ctx = AMXW.cnv.getContext('2d', { willReadFrequently: true });
+setInterval(() => {
+  if(!amxOwns() || !AMX.motion || AMX.style !== 'player' || document.visibilityState !== 'visible'){ AMXW.det = {}; return; }
+  for(const cam of tiles.keys()){
+    if(cam === AMX.cam || AMXW.busy[cam]) continue;
+    const c = S.camMap[cam]; if(c && (c.isOnline === false || c.isNoSignal)) continue;
+    AMXW.busy[cam] = true;
+    const im = new Image();
+    im.onload = () => {
+      AMXW.busy[cam] = false;
+      if(!amxOwns()) return;
+      const d = AMXW.det[cam] || (AMXW.det[cam] = { prev: null, boxes: [] });
+      const now = performance.now(), g = mbGray(im, im.naturalWidth, im.naturalHeight, AMXW.cnv, AMXW.ctx); if(!g) return;
+      if(d.prev && d.prev.length === g.g.length){
+        mbDetect(d.prev, g.g, g.SW, g.SH, d);
+        if(d.boxes.some(b => b.t >= now)) amxMotionSeen(cam);
+        d.boxes = d.boxes.filter(b => performance.now() - b.t < 2000);
+      }
+      d.prev = g.g;
+    };
+    im.onerror = () => { AMXW.busy[cam] = false; };
+    im.src = `image/${camEnc(cam)}?w=320&q=50&${sq()}&t=${Date.now()}`;
+  }
+}, 1200);
 $('#amxKeep').addEventListener('click', e => { e.stopPropagation(); amxPin(); });
 $('#amxBar').addEventListener('pointerdown', e => e.stopPropagation());   // not a tap on the picture (the stage captures the pointer)
 // Using the player's controls means you're watching: hand it back (Back, Esc and clicking the picture close it instead)
@@ -5184,7 +5263,7 @@ document.addEventListener('keydown', e => { if(AMX.own && V.open && !['Escape', 
 /* settings */
 function amxUi(){
   const desk = apvMq.matches;
-  $('#amxBtn').hidden = !desk;
+  $('#amxBtn').hidden = false;
   $('#amxTgl').setAttribute('aria-checked', AMX.on);
   $('#amxTglSub').textContent = AMX.on ? 'On' : 'Off: nothing opens by itself';
   $('#tileAmxBtn').hidden = !desk; $('#tileAmxBtn').setAttribute('aria-pressed', AMX.on);
@@ -5196,9 +5275,14 @@ function amxUi(){
   const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
   $('#amxCur').textContent = !AMX.on ? 'Off' : AMX.motion ? 'Any motion' : list ? list.charAt(0).toUpperCase() + list.slice(1) : 'Nothing chosen';
   $('#amxSub').textContent = AMX.motion
-    ? `When Sightline sees movement on a camera for about a second, it opens large; it goes back a few seconds after the movement stops. Uses Motion box sensitivity (now ${MB.sens} of 10).`
+    ? `When Sightline sees movement on a camera for about a second, it opens large; it goes back a few seconds after the movement stops. Uses Motion box sensitivity (now ${MB.sens} of 10).` + (desk ? '' : ' On a phone this uses more battery and data: every camera tile is checked for movement.')
     : !names.length ? 'Pick what opens a camera: People, Vehicles, Animals, your own labels (Custom), or Any motion.'
     : `When the AI sees ${list} on a camera, it opens large, and goes back to the grid once Blue Iris stops triggering for it.`;
+  $('#amxSw').innerHTML = [[false, 'Stay on this camera'], [true, 'Switch to the newest']].map(([k, n]) => `<button type="button" class="chip" data-amxw="${k ? 'new' : 'stay'}" aria-pressed="${AMX.jump === k}">${n}</button>`).join('');
+  $('#amxSwSub').textContent = AMX.jump ? 'A newer detection on another camera takes over right away (after a few seconds on a camera, so two busy cameras don\u2019t flicker).'
+    : 'The camera on screen stays while it\u2019s still busy; another camera takes over only once it\u2019s quiet.';
+  $('#amxHoldSub').textContent = AMX.jump ? 'How long a camera stays up before the grid comes back, even if it goes quiet sooner.'
+    : 'Another busy camera takes over only after this, and only once the one on screen is quiet. The grid comes back no sooner either.';
   $('#amxStyle').innerHTML = [['pop', 'Large pop-up'], ['player', 'Full player']].map(([k, n]) => `<button type="button" class="chip" data-amxs="${k}" aria-pressed="${AMX.style === k}">${n}</button>`).join('');
   $('#amxStyleSub').textContent = AMX.style === 'pop' ? 'A big live picture over the camera grid, which keeps running underneath. Click it for the camera\u2019s player.'
     : 'The camera\u2019s full player, with its timeline and controls.';
@@ -5210,6 +5294,7 @@ function amxSave(){
   store.set('bis_amxlabels', AMX.labels.length ? JSON.stringify(AMX.labels) : null);
   store.set('bis_amxhold', AMX.hold === 20 ? null : String(AMX.hold));
   store.set('bis_amxstyle', AMX.style === 'player' ? 'player' : null);
+  store.set('bis_amxswitch', AMX.jump ? 'new' : null);
   amxUi();
 }
 function amxToggle(){
@@ -5237,6 +5322,7 @@ $('#amxModes').addEventListener('click', e => {
   AMX.ev = {}; AMX.mv = {};
   amxSave();
 });
+$('#amxSw').addEventListener('click', e => { const b = e.target.closest('[data-amxw]'); if(!b) return; AMX.jump = b.dataset.amxw === 'new'; amxSave(); });
 $('#amxStyle').addEventListener('click', e => {
   const b = e.target.closest('[data-amxs]'); if(!b || b.dataset.amxs === AMX.style) return;
   if(AMX.own) amxClose();

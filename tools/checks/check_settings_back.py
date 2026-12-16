@@ -18,15 +18,12 @@ async def main():
             await pg.click(f"#{sheet} .sheetback"); await pg.wait_for_timeout(350)
             print(f"{sheet:12} arrow {arrow} | back to Settings {await pg.is_visible('#sheet')} | {sheet} closed {await pg.is_hidden('#' + sheet)}")
             await pg.click("#setDone"); await pg.wait_for_timeout(200)
-        # labels from Auto Maximize Options go back there; from the pop-up chips, back to Settings
+        # labels from Auto maximize options go back there
         await pg.click("#menuBtn"); await pg.click("#amxBtn"); await pg.click('[data-amx="custom"]'); await pg.wait_for_timeout(300)
         await pg.click("#popSheet .sheetback"); await pg.wait_for_timeout(300)
         print("labels (auto maximize) -> options page", await pg.is_visible("#amxSheet"))
         await pg.click("#amxSheet .sheetback"); await pg.wait_for_timeout(300)
         print("options page -> Settings", await pg.is_visible("#sheet"))
-        await pg.click('[data-pop="custom"]'); await pg.wait_for_timeout(300)
-        await pg.click("#popSheet .sheetback"); await pg.wait_for_timeout(300)
-        print("labels (pop-ups) -> Settings", await pg.is_visible("#sheet"), "| title was", await pg.text_content("#popLblTitle"))
         # opened some other way (not from another page): no arrow
         await pg.click("#setDone"); await pg.wait_for_timeout(200)
         await pg.evaluate("$('#legendSheet').hidden = false"); await pg.wait_for_timeout(200)

@@ -1,6 +1,6 @@
 # Sightline for Blue Iris
 
-**A simple, phone-first viewer for [Blue Iris](https://blueirissoftware.com/) live cameras, alerts and playback.**
+**A simple but feature-rich, phone-first viewer for [Blue Iris](https://blueirissoftware.com/) live cameras, alerts and playback.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/rw377)
 
@@ -45,8 +45,7 @@ It's built for the two things you do most: **glancing at your cameras** and **fi
 - **Activity at a glance.** A tile's border lights up when Blue Iris sees motion (white) or a trigger, colored by what the AI found (person, vehicle, animal, delivery), with a label such as **"Dog 88%"**.
 - **A heads-up when a camera is offline** or has lost its signal, right above the tiles.
 - **Optional motion boxes on the tiles** show *where* something is moving, so you can follow the dog around the house without opening each camera.
-- **Pop up cameras on detection** (optional): pick People, Vehicles, Animals and/or your own labels (choose from what your cameras have detected lately, such as Dogs or UPS, or type one), and while the grid is on screen a camera that detects one pops up large with live video for 20 seconds. Click it to open the camera.
-- **Auto maximize** (optional, on a computer), like UI3's: with the **Auto maximize** button on the Live screen, a camera that detects people, vehicles, animals, your own labels or any motion opens large over the grid (or in the full player), and the grid comes back once it's over. It stays on a busy camera and waits a minimum time you choose before switching, so it doesn't jump around when several cameras are busy at once. Options are in **Settings → Live view → Auto maximize options**.
+- **Auto maximize** (optional), like UI3's: when a camera in the group on screen detects people, vehicles, animals, your own labels (pick from what your cameras have detected lately, such as Dogs or UPS, or type one) or any motion, it opens large over the grid (or in the full player), and the grid comes back once it's over. Choose whether a newer detection on another camera takes over right away or the busy camera stays, and how long a camera stays at least. On a phone the camera opens across the top of the screen; swipe it away to close it. On a computer, the **Auto maximize** button on the Live screen turns it on and off; options are in **Settings → Live view → Auto maximize options**.
 
 ### Alerts
 - **AI-aware filter buttons:** you start with All, People, Vehicles and Animals, and can add any label your AI model reports, such as Dogs, UPS or Amazon.
@@ -112,11 +111,7 @@ A panoramic camera gets a Wide tile automatically, and a note says when a camera
 
 ![Live view on desktop with a panoramic camera on a wide tile and an offline-camera note](docs/screenshots/desktop-live.png)
 
-Optional pop-ups bring a camera up large when it detects what you pick (here a dog):
-
-![A camera popping up on a dog detection on desktop](docs/screenshots/desktop-popup.png)
-
-**Auto maximize** (the button on the Live screen) opens a busy camera large over the grid and stays on it while it's busy, here while another camera is busy too:
+**Auto maximize** opens a camera large over the grid when it detects what you pick (here a dog) and stays on it while it's busy, here while another camera is busy too:
 
 ![Auto maximize on desktop: a camera with a dog opened large over the grid, with Keep open](docs/screenshots/desktop-automax.png)
 

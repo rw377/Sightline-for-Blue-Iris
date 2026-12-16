@@ -22,4 +22,4 @@ def desk(name, out):
 phones(['p-live', 'p-alerts', 'p-player'], 'hero')
 phones(['p-alerts-xl', 'p-more', 'p-clips'], 'features')
 phones(['p-settings', 'p-settings2', 'p-about'], 'settings')
-for n, o in (('d-live', 'desktop-live'), ('d-player', 'desktop-player'), ('d-group', 'desktop-group'), ('d-alerts', 'desktop-alerts'), ('d-popup', 'desktop-popup'), ('d-automax', 'desktop-automax')): desk(n, o)
+for n, o in (('d-live', 'desktop-live'), ('d-player', 'desktop-player'), ('d-group', 'desktop-group'), ('d-alerts', 'desktop-alerts'), ('d-automax', 'desktop-automax')): desk(n, o)

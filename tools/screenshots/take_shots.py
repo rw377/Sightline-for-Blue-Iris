@@ -70,10 +70,6 @@ async def main():
             await pg.hover('#alertList .alert >> nth=1'); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=f"{OUT}/d-alerts.png")
             await ctx.close()
-            ctx, pg = await desk(b, "() => { localStorage.setItem('bis_popup','person,animal'); }")
-            await pg.wait_for_selector('#popBox:not([hidden])', timeout=20000); await pg.wait_for_timeout(4000)
-            await pg.screenshot(path=f"{OUT}/d-popup.png")
-            await ctx.close()
             # auto maximize: the newest alert (a dog, always "now") opens large over the grid
             ctx, pg = await desk(b, "() => { localStorage.setItem('bis_amx','1'); }")
             await pg.wait_for_selector('#popBox.big:not([hidden])', timeout=20000); await pg.wait_for_timeout(4000)
