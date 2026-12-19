@@ -84,6 +84,7 @@ main{flex:1;overflow:hidden;position:relative}
 .tile.trig.k-delivery::after{border-color:var(--delivery);box-shadow:inset 0 0 22px rgba(199,146,234,.35)}
 .tile canvas.tbox{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .tile .tname{z-index:2}
+#grid.nonames .tile .tname{display:none}   /* Settings: Camera names on tiles off */
 /* a quiet note above the grid when cameras on screen are offline or have no signal */
 .camwarn{display:flex;align-items:center;gap:10px;margin:0 calc(12px + var(--safe-r)) 8px calc(12px + var(--safe-l));padding:6px 6px 6px 12px;border-radius:12px;background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);color:#f5c26b;font-size:13.5px}
 .camwarn svg{flex:none}
@@ -923,6 +924,7 @@ body.isfs #viewer.hideui{cursor:none}
     <div class="sect">Live view</div>
     <button id="hlBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Highlight active cameras<small>Colored border on tiles with motion or a detection</small></span><span class="tog"></span></button>
     <button id="tlBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">AI labels on cameras<small>Show what the AI saw on the tile, e.g. &#8220;Dog 82%&#8221;</small></span><span class="tog"></span></button>
+    <button id="tnBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Camera names on tiles<small>Off hides the name bar at the bottom of each tile, for a cleaner grid</small></span><span class="tog"></span></button>
     <button id="tvBtn" class="tgl" role="switch" aria-checked="true"><span class="lbl">Live video in camera tiles<small>Off shows snapshots every 1.5 seconds instead, which uses less data</small></span><span class="tog"></span></button>
     <button id="amxBtn" class="opt" hidden><span>Auto maximize options</span><span class="sub" id="amxCur">Off</span></button>
     <button id="hidBtn" class="tgl" role="switch" aria-checked="false"><span class="lbl">Show hidden cameras<small>Cameras marked Hidden in Blue Iris. Disabled cameras are never shown.</small></span><span class="tog"></span></button>
@@ -1092,7 +1094,7 @@ body.isfs #viewer.hideui{cursor:none}
 'use strict';
 /* Values filled in by the Blue Iris web server when it serves this .htm file */
 const INJECTED_SESSION = "%%SESSION%%";
-const APP = { name: 'Sightline', version: '0.19.0-dev', build: '2026-12-16 09:25' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
+const APP = { name: 'Sightline', version: '0.19.0-dev', build: '2026-12-19 09:55' };   // bump the version with every change you copy to the www folder; update build (local time) with every dev / test build
 // Dev and test builds all share a version, so About also says when this copy was built: an old cached copy shows up
 function aboutBuild(){
   const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(APP.build || ''); if(!m) return APP.build || '';
@@ -1595,7 +1597,8 @@ function buildGrid(){
   for(const c of cams){
     const el = document.createElement('button');
     el.className = 'tile' + (c.online ? '' : ' off') + (c.trig ? ' trig' : '');
-    el.dataset.cam = c.id; el.title = 'Drag to reorder \u00b7 right-click for tile size';
+    el.dataset.cam = c.id; el.title = c.name + ' \u00b7 drag to reorder \u00b7 right-click for tile size';   // the name also when names are hidden
+    el.setAttribute('aria-label', c.name);
     if(camFit(c.id)) el.classList.add('fit');
     el.innerHTML = `<img alt=""><canvas class="tbox"></canvas><span class="tlabel" hidden></span><div class="tname"><span class="dot"></span><span>${esc(c.name)}</span></div>`;
     el.addEventListener('click', () => { if(performance.now() - DR.endedAt > 350) openViewer(c.id); });
@@ -1728,7 +1731,7 @@ function diagText(){
     `Live tiles: ${GV.on ? (GV.started ? 'live video (playing)' : GV.retryAt === Infinity ? 'snapshots (this browser can\u2019t play the live video)' : GV.retryAt > Date.now() ? 'live video (waiting to retry; snapshots now)' : 'live video (not playing)') : 'snapshots'}`,
     `Timeline (rewind): ${TL.ok === true ? 'yes' : TL.ok === false ? 'no \u00b7 ' + TL.why : 'not checked yet'}${CL.failed ? ' \u00b7 clip list refused too: ' + CL.why : clipMode() ? ' \u00b7 rewinding from recording files' + (CL.force ? ' (forced for testing)' : '') : ''}`,
     `Alert recordings seen: ${Object.entries(DIAG.rec).map(([k, n]) => `${k} ${n}`).join(', ') || 'none loaded yet'}`,
-    `Settings: quality ${S.quality} \u00b7 highlights ${yn(LV.hl)} \u00b7 AI labels ${yn(LV.labels)} \u00b7 show hidden ${yn(LV.hidden)} \u00b7 motion boxes ${yn(MB.on)} (sensitivity ${MB.sens}) \u00b7 auto maximize ${amxDiag()} \u00b7 stay signed in ${yn(staySignedIn())}`,
+    `Settings: quality ${S.quality} \u00b7 highlights ${yn(LV.hl)} \u00b7 AI labels ${yn(LV.labels)} \u00b7 camera names ${yn(LV.names)} \u00b7 show hidden ${yn(LV.hidden)} \u00b7 motion boxes ${yn(MB.on)} (sensitivity ${MB.sens}) \u00b7 auto maximize ${amxDiag()} \u00b7 stay signed in ${yn(staySignedIn())}`,
     `Recent errors:${DIAG.errs.length ? '' : ' none'}`,
     ...DIAG.errs.map(([t, m]) => `  ${new Date(t).toLocaleTimeString()} ${m}`)
   ];
@@ -2028,12 +2031,14 @@ function diagNote(msg){
   DIAG.errs.push([Date.now(), String(msg).replace(/session=[^&\s]*/g, 'session=x').slice(0, 160)]);
   if(DIAG.errs.length > 10) DIAG.errs.shift();
 }
-const LV = { hl: store.get('bis_hl') !== '0', labels: store.get('bis_tlabels') !== '0', hidden: store.get('bis_showhidden') === '1' };
+const LV = { hl: store.get('bis_hl') !== '0', labels: store.get('bis_tlabels') !== '0', names: store.get('bis_tnames') !== '0', hidden: store.get('bis_showhidden') === '1' };
 // Alerts only from cameras Sightline shows (skips hidden and disabled cameras). Until the camera list loads, allow all.
 const camShown = id => !S.camKeys || !S.camKeys.size || S.camKeys.has(String(id || '').toLowerCase());
 function applyLiveOpts(){
   $('#hlBtn').setAttribute('aria-checked', LV.hl);
   $('#tlBtn').setAttribute('aria-checked', LV.labels);
+  $('#tnBtn').setAttribute('aria-checked', LV.names);
+  $('#grid').classList.toggle('nonames', !LV.names);
   $('#hidBtn').setAttribute('aria-checked', LV.hidden);
   $('#tvBtn').setAttribute('aria-checked', GV.on);
   $('#grid').classList.toggle('nohl', !LV.hl);
@@ -2043,6 +2048,7 @@ $('#hlBtn').addEventListener('click', () => {
   LV.hl = !LV.hl; store.set('bis_hl', LV.hl ? '1' : '0'); applyLiveOpts();
   if(LV.hl){ refreshStatus(); pollRecentAlerts(); }
 });
+$('#tnBtn').addEventListener('click', () => { LV.names = !LV.names; store.set('bis_tnames', LV.names ? '1' : '0'); applyLiveOpts(); });
 $('#tvBtn').addEventListener('click', () => { GV.on = !GV.on; GV.retryAt = 0; GV.fails = 0; store.set('bis_gvblank', null); store.set('bis_tiles', GV.on ? 'live' : 'snap'); applyLiveOpts(); gvSync(); });
 $('#hidBtn').addEventListener('click', async () => {
   LV.hidden = !LV.hidden; store.set('bis_showhidden', LV.hidden ? '1' : '0'); applyLiveOpts();
